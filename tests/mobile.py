@@ -341,7 +341,7 @@ with sync_playwright() as pw:
     assert st()['role'] == 'leader' and st()['houses'] == 7
 
     # Moedas, táxi, Uber, loja e velocidade (mapa ampliado 2,5×)
-    assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 7000 and page.evaluate('vilaDebug.pos().ws') == 3.5
+    assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 14000 and page.evaluate('vilaDebug.pos().ws') == 5
     assert 'moedas' in text('#coinBadge') and len(page.evaluate('vilaDebug.taxis()')) >= 8
     page.evaluate('vilaDebug.addXp(1200)'); wait(200)
     page.evaluate('vilaDebug.taxi(0)'); wait(400)

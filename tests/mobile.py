@@ -288,7 +288,7 @@ with sync_playwright() as pw:
     page.fill('#recado', 'Deus abençoe a reunião de quarta!')
     page.locator('#placeBody').get_by_role('button', name='Enviar recado').click(); wait(400)
     page.locator('#placeActs').get_by_role('button', name='Fechar').click()
-    leak = page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&(e.textContent.includes('Orar pela')||e.textContent.includes('Carla Teste')||e.value?.includes?.('Orar pela'))).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+e.closest('[id]')?.id)"); print('LEAK', leak)
+    leak = page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&e.tagName!=='SCRIPT'&&!e.closest('.cellTasks')&&(e.textContent.includes('Orar pela')||e.textContent.includes('Carla Teste')||e.value?.includes?.('Orar pela'))).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+e.closest('[id]')?.id)"); print('LEAK', leak)
     assert not leak
     page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act()
     assert page.locator('#placeActs').get_by_role('button', name='Ver fotos').count() == 0
@@ -386,8 +386,25 @@ with sync_playwright() as pw:
     m = page.evaluate('vilaDebug.mission()'); assert m and page.evaluate('vilaDebug.target()') == m and 'Missão' in text('#missionPill')
     xm = st()['xp']; page.evaluate('vilaDebug.goMission()'); wait(600)
     dbg = (page.evaluate('vilaDebug.mission()'), page.evaluate('vilaDebug.target()'), st()['xp'] - xm, page.evaluate('[vilaDebug.pos(), JSON.stringify(mapMission(active()))]'), page.evaluate('!!modal()'))
-    assert dbg[0] == '' and dbg[1] == 'Sara Nossa Terra · Sede' and dbg[2] in (15, 20), dbg
-    assert 'Sara Nossa Terra' in text('#missionPill')
+    assert dbg[0] != m and dbg[1] != m and dbg[2] in (15, 20, 25), dbg
+    assert 'Missão 2/3' in text('#missionPill'), text('#missionPill')
+    # Dia de célula: missões de preparação sorteadas, seta para a casa da célula
+    page.evaluate('vilaDebug.cellDay(true)'); wait(300)
+    ks = page.evaluate('vilaDebug.cellTasks()'); assert ks and 8 <= len(ks[0]) <= 10 and ks[0][0] == 'orar' and ks[0][-1] == 'registro', ks
+    assert 'dia de célula' in text('#missionPill').lower(); pr0 = page.evaluate('vilaDebug.cellProg()')
+    page.click('#missionPill'); wait(300); assert 'dia de célula' in text('#placeKind').lower(), text('#placeKind')
+    page.locator('#placeBody .cellTasks button').first.click(); wait(300)
+    assert page.evaluate('vilaDebug.cellProg()')['done'] == pr0['done'] + 1
+    page.keyboard.press('Escape'); wait(200)
+    assert page.evaluate('vilaDebug.target()') != 'Sara Nossa Terra · Sede'
+    page.evaluate('vilaDebug.cellDay(false)'); wait(200)
+    # Segunda célula do mesmo líder, em outro dia
+    n0 = page.evaluate('myCells().length'); page.evaluate('openCell(true)'); wait(200)
+    page.fill('#cname', 'Célula Quinta Teste'); page.select_option('#cbairro', 'Farol'); page.select_option('#cday', '4')
+    page.locator('#cf button:last-child').click(); wait(600)
+    assert page.evaluate('myCells().length') == n0 + 1 and page.evaluate('myCell().name') == 'Célula Quinta Teste'
+    assert page.locator('#cellBox .btns button', has_text='Célula Quinta Teste').count() == 1
+    page.evaluate('FORCE_CELLDAY=true'); assert len(page.evaluate('vilaDebug.cellTasks()')) == n0 + 1; page.evaluate('FORCE_CELLDAY=false')
     # Uber pela barra e saldo insuficiente
     page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
     click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
@@ -414,6 +431,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

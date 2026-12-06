@@ -358,3 +358,17 @@ grant execute on function public.network_totals(date) to authenticated;
 alter table public.profiles drop constraint if exists profiles_skin_check, add constraint profiles_skin_check check (skin between 0 and 4);
 alter table public.profiles drop constraint if exists profiles_hair_check, add constraint profiles_hair_check check (hair between 0 and 5);
 alter table public.profiles drop constraint if exists profiles_coat_check, add constraint profiles_coat_check check (coat between 0 and 7);
+
+-- v8: um líder pode ter até 4 células (ex.: quarta e quinta), cada uma com seu dia
+alter table public.cells drop constraint if exists cells_leader_id_key;
+create index if not exists cells_leader_idx on public.cells(leader_id);
+create or replace function public.cells_limit() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.cells where leader_id = new.leader_id) >= 4 then
+    raise exception 'Cada líder pode ter no máximo 4 células.';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.cells_limit() from public, anon, authenticated;
+drop trigger if exists cells_limit on public.cells;
+create trigger cells_limit before insert on public.cells for each row execute function public.cells_limit();

@@ -1,0 +1,316 @@
+"""Testes de ponta a ponta (celular) do Vila Evolução em MODO DEMONSTRAÇÃO: python tests/mobile.py dist"""
+import os
+import re
+import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else 'dist').resolve()
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(root)))
+Thread(target=server.serve_forever, daemon=True).start()
+url = 'http://127.0.0.1:' + str(server.server_port)
+exe = os.environ.get('CHROMIUM_BIN') or next((p for p in ['/tmp/browser', '/usr/bin/google-chrome'] if Path(p).exists()), None)
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=exe, args=['--no-sandbox', '--disable-gpu'])
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, timezone_id='America/Maceio', locale='pt-BR')
+    page.set_default_timeout(6000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(url)
+    st = lambda: page.evaluate('vilaDebug.state()')
+    click, text = page.click, page.inner_text
+    act = lambda: page.locator('#act').click(force=True)  # o botão pulsa; force evita esperar a animação
+    wait = lambda ms=300: page.wait_for_timeout(ms)
+
+    def login(email, pw='demo123'):
+        if page.locator('#logoutBtn').is_visible():
+            click('#logoutBtn'); wait()
+        click('#profileBtn'); page.fill('#aemail', email); page.fill('#apass', pw); click('#authGo'); wait(500)
+
+    # Abertura sem login, em modo demonstração
+    assert page.evaluate('vilaDebug.areas') == 51 and st()['demo']
+    assert page.locator('#startCard').is_visible() and page.locator('#demoBanner').is_visible()
+    assert 'Entre' in text('#rank')
+
+    # Senha errada
+    click('#startBtn'); page.fill('#aemail', 'ana@exemplo.com'); page.fill('#apass', 'errada'); click('#authGo'); wait()
+    assert 'incorretos' in text('#authMsg')
+    # Líder de exemplo
+    click('#demoLeader'); wait(600)
+    s = st()
+    assert s['role'] == 'leader' and s['houses'] == 6, s
+    assert page.locator('#startCard').is_hidden() and page.locator('#adminPanel').is_hidden()
+    assert page.locator('#rank li').count() == 6
+
+    # Movimento livre continua funcionando
+    x0 = st()['x']; page.focus('#world'); page.keyboard.down('ArrowRight'); wait(600); page.keyboard.up('ArrowRight')
+    assert st()['x'] > x0 + 8
+
+    # Visita à célula de outro líder: números sim, fotos não
+    assert page.evaluate("vilaDebug.house('Célula Luz')"); wait()
+    assert 'Visitar' in text('#act'); act()
+    assert text('#placeTitle') == 'Célula Luz' and 'Marcos' in text('#placeText')
+    assert page.locator('#placeBody .stats').count() == 1
+    assert page.locator('#placeActs').get_by_role('button', name='Ver fotos').count() == 0
+    page.locator('#placeActs').get_by_role('button', name='Fechar').click()
+
+    # Minha célula: registrar reunião com foto
+    assert page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait()
+    assert 'Minha célula' in text('#act'); act()
+    page.locator('#placeActs').get_by_role('button', name='Registrar reunião').click()
+    page.fill('#mpresent', '15'); page.fill('#mdec', '0'); page.fill('#moffer', '12,50'.replace(',', '.')); page.fill('#mnotes', 'Orar pela família Silva')
+    assert page.locator('#mcrit li.ok').count() == 2  # presentes e oferta
+    click('#addVis'); click('#addVis')
+    page.locator('#vlist fieldset').nth(1).get_by_role('button', name='Remover').click()
+    assert text('#vcount') == '1'
+    page.fill('#vlist .vname', 'Carla Teste'); page.fill('#vlist .vphone', '(82) 99876-5432'); page.fill('#vlist .vbairro', 'Pinheiro'); page.fill('#vlist .vprayer', 'Emprego')
+    page.check('#vlist .vacc'); page.check('#vlist .vcons')
+    assert page.locator('#mcrit li.ok').count() == 4, 'dia perfeito não reconhecido'
+    owned_before = page.locator('#collection figure:not(.lock)').count()
+    page.set_input_files('#mphotos', str(root / 'vila-512.png'))
+    click('#meetGo'); wait()
+    assert 'autorização' in text('#meetMsg')
+    page.check('#mconsent'); click('#meetGo'); wait(900)
+    assert not page.locator('#meetDlg').is_visible()
+    assert '15 presentes' in text('#cellBox') and 'Orar pela família Silva' in text('#cellBox') and 'Dia perfeito' in text('#cellBox')
+    assert 'Carla Teste' in text('#cellBox') and page.locator('#cellBox a', has_text='WhatsApp').count() >= 1
+    assert page.locator('#collection figure:not(.lock)').count() >= max(1, owned_before) or 'Dia perfeito' in text('#toasts')
+    assert page.locator('#crit li.ok').count() == 4
+    page.locator('#cellBox .vrow', has_text='Carla Teste').locator('select').select_option('contato'); wait()
+    # equipar item conquistado
+    click('#profileBtn')
+    if page.locator('#gearBox .itemBtn').count():
+        page.locator('#gearBox .itemBtn').first.click(); click('#pf .act button:last-child'); wait(400)
+    else:
+        click('#profile .close')
+    page.locator('#cellBox').get_by_role('button', name='Ver fotos').click(); wait(500)
+    assert page.locator('#placeBody img').count() == 1
+    page.locator('#placeActs').get_by_role('button', name='Fechar').click()
+
+    # Desafio de marco + convite (jogo continua)
+    page.evaluate("vilaDebug.teleport('Jaraguá')"); wait(); act()
+    page.locator('#options button').nth(0).click(); assert '+10 XP' in text('#feedback'); click('#next')
+    page.evaluate("vilaDebug.teleport('Prado')"); page.evaluate('vilaDebug.npc()'); wait(); act()
+    page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click()
+    assert 'aceitou o convite' in text('#feedback'); click('#next')
+    assert re.search(r'(\d+) XP', text('#level')).group(1) == str(st()['xp'])
+
+    # Escola da Palavra: chegar pelo mapa e fazer as três atividades
+    page.evaluate('vilaDebug.school()'); wait()
+    assert 'Escola da Palavra' in text('#act'); act()
+    assert 'Estudo do dia' in text('#placeTitle')
+    xp0 = st()['xp']
+    page.locator('#placeActs').get_by_role('button', name='Quiz do dia').click()
+    for i in range(5):
+        assert f'{i + 1} de 5' in text('#quizKind').lower()
+        if i == 0:  # erra a primeira de propósito
+            right = page.evaluate('vilaDebug.answer()')
+            page.locator('#options button').filter(has_not_text=right).first.click()
+            assert 'A resposta é' in text('#feedback')
+        else:
+            page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click()
+            assert 'Correto' in text('#feedback')
+        click('#next')
+    assert 'acertou 4 de 5' in text('#question') and '+12 XP' in text('#feedback')
+    click('#next'); wait()
+    assert st()['xp'] == xp0 + 12
+    # nova rodada no mesmo dia não dá XP
+    page.locator('#schoolBtns').get_by_role('button', name='Quiz do dia').click()
+    for i in range(5):
+        page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); click('#next')
+    assert 'só a primeira rodada' in text('#feedback').lower() and st()['xp'] == xp0 + 12
+    click('#next')
+    # Ordem dos livros (com um erro)
+    page.locator('#schoolBtns').get_by_role('button', name='Ordem dos livros').click()
+    order = page.evaluate('vilaDebug.books()')
+    page.locator('#options button', has_text=order[3]).click(); assert 'Ainda não' in text('#feedback')
+    for name in order:
+        page.locator('#options button', has_text=name).first.click()
+    assert 'Ordem certa com 1 erro' in text('#feedback') and '+5 XP' in text('#feedback')
+    click('#next'); wait(200)  # jogar de novo
+    for name in page.evaluate('vilaDebug.books()'):
+        page.locator('#options button', has_text=name).first.click()
+    assert 'sem erros' in text('#feedback'); click('#quiz .close')
+    # Quem sou eu? (acerta na 2ª pista)
+    page.locator('#schoolBtns').get_by_role('button', name='Quem sou eu?').click()
+    assert page.locator('#extra li').count() == 1
+    right = page.evaluate('vilaDebug.answer()')
+    page.locator('#options button').filter(has_not_text=right).first.click()
+    assert page.locator('#extra li').count() == 2
+    page.locator('#options button', has_text=right).click()
+    assert '+10 XP' in text('#feedback'); click('#next')
+    assert 'descoberto (+10 XP)' in text('#schoolStatus') and 'Quiz do dia 4/5' in text('#schoolStatus')
+    assert st()['xp'] in (xp0 + 32, xp0 + 57)  # +25 se as três missões do dia fecharem aqui
+    assert page.locator('#daily li').count() == 3
+
+    # Igreja: aviso fixo no mapa segue a agenda da semana
+    na = lambda iso: page.evaluate(f"vilaDebug.noticeAt('{iso}')")
+    assert na('2026-12-07T10:00:00-03:00') == 'Amanhã, terça-feira, tem Culto de Campanha.'
+    assert na('2026-12-08T10:00:00-03:00') == 'Hoje é dia de Culto de Campanha. Venha!'
+    assert na('2026-12-09T10:00:00-03:00') == 'No sábado tem Arena Jovem, até as 19h.'
+    assert na('2026-12-12T15:00:00-03:00').startswith('Hoje é dia de Arena Jovem (até as 19h)')
+    assert na('2026-12-12T19:30:00-03:00') == 'Amanhã, domingo, tem Culto da Presença de Deus, até as 12h.'
+    assert na('2026-12-13T09:00:00-03:00').startswith('Hoje é dia de Culto da Presença de Deus')
+    assert na('2026-12-13T12:30:00-03:00') == 'Hoje tem Culto da Família às 18h.'
+    assert na('2026-12-13T18:30:00-03:00') == 'Agora: Culto da Família. Venha!'
+    assert na('2026-12-13T21:00:00-03:00') == 'Na terça-feira tem Culto de Campanha.'
+    page.evaluate('window.__now=null')
+    assert page.locator('#notice').is_visible()
+    # Chegar à igreja abre a agenda e os avisos
+    page.evaluate('vilaDebug.church()'); wait(); page.evaluate('vilaDebug.churchDoor()'); wait(600)
+    assert page.locator('#placeDlg').is_visible() and 'Sara Nossa Terra' in text('#placeTitle')
+    assert 'Batismo' in text('#placeBody') and 'Culto da Família' in text('#placeBody')
+    # Presença no culto a partir da igreja
+    page.locator('#placeActs').get_by_role('button', name='Registrar presença no culto').click()
+    page.select_option('#atSvc', value='Culto da Família')
+    page.fill('#atNew', 'Maria Souza'); click('#atAdd'); page.fill('#atNew', 'José Lima'); page.press('#atNew', 'Enter')
+    page.fill('#atExtra', '2'); assert '4 pessoas' in text('#atTotal')
+    click('#atGo'); wait(500)
+    assert 'Culto da Família' in text('#cellBox') and '4 pessoas' in text('#cellBox') and 'Maria Souza' in text('#cellBox')
+    # Recado do exemplo (Marcos) aparece para a Ana
+    assert 'Marcos (exemplo) deixou um recado' in text('#cellBox')
+    if page.locator('#cellBox').get_by_role('button', name='Marcar como lidos').count(): page.locator('#cellBox').get_by_role('button', name='Marcar como lidos').click(); wait(300)
+    assert '· novo' not in text('#cellBox')
+
+    # Barco para Pilar (o cais de Pilar descobre a cidade)
+    page.evaluate('vilaDebug.pier(0)'); wait()
+    assert 'Barco para Pilar' in text('#act'); act()
+    page.locator('#placeActs').get_by_role('button', name='Fazer a travessia').click(); wait(500)
+    assert text('#district') == 'Pilar' and 'Barco para Maceió' in text('#act')
+    # Baú escondido em Pilar
+    page.evaluate("vilaDebug.chest('fishcoin')"); wait()
+    assert 'Abrir baú' in text('#act'); act()
+    assert 'Peixe com a moeda' in text('#placeTitle')
+    page.locator('#placeActs').get_by_role('button', name='Usar agora').click(); wait(500)
+    assert page.evaluate('vilaDebug.gear()').get('off') == 'fishcoin'
+    # Itens por nível
+    page.evaluate('vilaDebug.addXp(400)'); wait(300)
+    owned = page.evaluate('vilaDebug.owned()')
+    assert 'sandals' in owned and 'joseph' in owned and 'gideon' in owned, owned
+    # Baú no avatar: equipar e guardar
+    click('#profileBtn')
+    assert page.locator('#gearBox .itemBtn').count() >= 8
+    page.locator('#gearBox .itemBtn', has_text='Sandálias do filho pródigo').click()
+    page.locator('#gearBox .itemBtn', has_text='Peixe com a moeda').click()  # guarda
+    assert page.locator('#gearBox .itemBtn.on', has_text='Sandálias').count() == 1
+    click('#pf .act button:last-child'); wait(400)
+    g = page.evaluate('vilaDebug.gear()')
+    assert g.get('feet') == 'sandals' and 'off' not in g, g
+    assert page.locator('#collection figure:not(.lock)', has_text='Peixe com a moeda').count() == 1
+
+    # Novo líder se cadastra e fica aguardando
+    click('#logoutBtn'); wait()
+    assert page.locator('#startCard').is_visible()
+    click('#startBtn'); click('#authSwitch'); page.fill('#aname', 'Novo Líder'); page.fill('#aemail', 'novo@teste.com'); page.fill('#apass', 'segredo1'); click('#authGo'); wait(600)
+    assert st()['role'] == 'pending' and 'Cadastro em análise' in text('#cellBox') and st()['houses'] == 0
+
+    # Admin aprova e vê as fotos e observações de qualquer célula
+    login('admin@exemplo.com')
+    assert st()['role'] == 'admin' and page.locator('#adminPanel').is_visible()
+    assert 'Novo Líder' in text('#pending') and 'Paulo' in text('#pending')
+    page.locator('#pending .item', has_text='Novo Líder').get_by_role('button', name='Aprovar como líder').click(); wait(500)
+    assert 'Novo Líder' not in text('#pending') and 'Novo Líder' in text('#members')
+    assert 'Orar pela família Silva' in text('#feed') and 'R$ 12,50' in text('#feed')
+    assert 'Carla Teste' in text('#repTable') and 'Contato feito' in text('#repTable')
+    with page.expect_download() as dl:
+        click('#csvBtn')
+    csv = dl.value.path().read_text(encoding='utf-8-sig')
+    assert 'Carla Teste' in csv and '99876-5432' in csv
+    assert page.locator('#champs b').count() >= 1, 'sem campeões do mês na demonstração'
+    page.locator('#members .item', has_text='Ana Paula').get_by_role('button', name='Ver fotos').click(); wait(500)
+    assert page.locator('#placeBody img').count() == 1
+    page.locator('#placeActs').get_by_role('button', name='Fechar').click()
+
+    # Novo líder aprovado cadastra a célula, que aparece no mapa e no ranking
+    login('novo@teste.com', 'segredo1')
+    assert st()['role'] == 'leader'
+    page.locator('#cellBox').get_by_role('button', name='Cadastrar minha célula').click()
+    page.fill('#cname', 'Célula Nova Aliança'); page.select_option('#cbairro', label='Poço'); page.select_option('#cday', value='2'); click('#cf button:last-child'); wait(700)
+    assert st()['houses'] == 7 and 'Célula Nova Aliança' in text('#rank') and text('#district') == 'Poço'
+    # Primeira célula no Poço: ganha o item de pioneiro
+    assert 'stake' in page.evaluate('vilaDebug.owned()')
+    # Admin também tem baú (itens por nível)
+
+    # Outro líder não vê observações nem fotos da Ana
+    login('marcos@exemplo.com')
+    # Marcos visita a casa da Ana e deixa um recado
+    page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act()
+    page.fill('#recado', 'Deus abençoe a reunião de quarta!')
+    page.locator('#placeBody').get_by_role('button', name='Enviar recado').click(); wait(400)
+    page.locator('#placeActs').get_by_role('button', name='Fechar').click()
+    leak = page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&(e.textContent.includes('Orar pela')||e.textContent.includes('Carla Teste')||e.value?.includes?.('Orar pela'))).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+e.closest('[id]')?.id)"); print('LEAK', leak)
+    assert not leak
+    page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act()
+    assert page.locator('#placeActs').get_by_role('button', name='Ver fotos').count() == 0
+    assert '15' in text('#placeBody') or 'reuni' in text('#placeBody')
+    page.locator('#placeActs').get_by_role('button', name='Fechar').click()
+
+    # Ana vê a visita e o recado do Marcos
+    login('ana@exemplo.com'); wait(300)
+    assert 'Deus abençoe a reunião de quarta!' in text('#cellBox') and 'Marcos (exemplo) passou por aqui' in text('#cellBox')
+    login('marcos@exemplo.com')
+    # Admin publica aviso e muda o horário da campanha
+    login('admin@exemplo.com')
+    page.fill('#ntTitle', 'Vigília de Natal'); page.fill('#ntBody', 'Dia 23, às 22h.'); page.locator('#ntf button').click(); wait(400)
+    assert 'Vigília de Natal' in text('#ntList')
+    row = page.locator('#svcList .svc[data-name="Culto de Campanha"]')
+    row.locator('input[type=time]').first.fill('19:30'); row.get_by_role('button', name='Salvar').click(); wait(400)
+    assert na('2026-12-07T10:00:00-03:00') == 'Amanhã, terça-feira, tem Culto de Campanha às 19h30.'
+    # Caso relatado: completar início de uns e fim de outros, com o app se atualizando no meio
+    page.locator('#svcList .svc[data-name="Arena Jovem"] input[type=time]').nth(0).fill('17:00')
+    page.locator('#svcList .svc[data-name="Culto da Presença de Deus"] input[type=time]').nth(0).fill('09:00')
+    page.locator('#svcList .svc[data-name="Culto da Família"] input[type=time]').nth(1).fill('20:00')
+    assert 'não salva' in text('#svcList')
+    page.evaluate('vilaDebug.addXp(0)'); wait(300)  # atualização automática no meio da edição
+    assert page.locator('#svcList .svc[data-name="Culto da Família"] input[type=time]').nth(1).input_value() == '20:00'
+    click('#svcSaveAll'); wait(600)
+    assert 'Agenda salva' in text('#svcMsg') and 'não salva' not in text('#svcList')
+    assert na('2026-12-12T15:00:00-03:00') == 'Hoje tem Arena Jovem às 17h.'
+    assert na('2026-12-13T08:00:00-03:00') == 'Hoje tem Culto da Presença de Deus às 9h.'
+    assert na('2026-12-13T19:00:00-03:00') == 'Agora: Culto da Família (até as 20h). Venha!'
+    assert na('2026-12-13T20:30:00-03:00') == 'Na terça-feira tem Culto de Campanha às 19h30.'
+    page.evaluate('window.__now=null')
+    # Fim antes do início é recusado com aviso
+    page.locator('#svcList .svc[data-name="Culto da Família"] input[type=time]').nth(1).fill('17:00')
+    click('#svcSaveAll'); assert 'fim precisa ser depois' in text('#svcMsg')
+    page.locator('#svcList .svc[data-name="Culto da Família"] input[type=time]').nth(1).fill('20:00'); click('#svcSaveAll'); wait(400)
+    page.evaluate('window.__now=null')
+    assert 'Culto da Família' in text('#attAdmin')
+    login('marcos@exemplo.com')
+
+    # Convite pronto no painel do admin
+    login('admin@exemplo.com')
+    assert 'Criar conta' in page.input_value('#inviteText') and page.get_attribute('#inviteWa', 'href').startswith('https://wa.me/?text=')
+    # Progresso do jogo salvo no servidor: some do aparelho e volta ao entrar
+    login('ana@exemplo.com'); xp_ana = st()['xp']
+    page.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('evolucao.vila.v1'));const p=d.people.find(x=>x.id===d.active);p.log=[];p.found=[];p.savedAt=1;localStorage.setItem('evolucao.vila.v1',JSON.stringify(d))})()")
+    page.reload(); wait(800)
+    assert st()['xp'] == xp_ana, (st()['xp'], xp_ana)
+    login('marcos@exemplo.com')
+
+    # Persistência após recarregar
+    page.reload(); wait(800)
+    assert st()['role'] == 'leader' and st()['houses'] == 7
+
+    # Leitura, retrospectiva, tela cheia e layout
+    click('#readToday'); assert page.locator('#readToday').is_disabled()
+    click('#recapBtn'); click('#forward'); assert 'reuni' in text('#headline'); click('#recap .close')
+    click('#full'); assert page.evaluate("document.getElementById('game').classList.contains('full')"); click('#full')
+    for width in [320, 390, 768, 1280]:
+        page.set_viewport_size({'width': width, 'height': 844}); wait(150)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
+    assert not errors, errors
+    print('PASS demo: convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    browser.close()
+server.shutdown()

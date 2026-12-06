@@ -1,0 +1,324 @@
+-- Vila Evolução · banco no Supabase
+-- Cole este arquivo inteiro em Supabase > SQL Editor > New query e clique em Run.
+-- Pode rodar de novo sem perder dados (usa "if not exists" / "or replace").
+
+-- ============ PERFIS ============
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  name text not null default 'Líder',
+  email text,
+  role text not null default 'pending' check (role in ('pending','leader','admin','blocked')),
+  skin smallint not null default 0 check (skin between 0 and 2),
+  hair smallint not null default 0 check (hair between 0 and 2),
+  coat smallint not null default 0 check (coat between 0 and 3),
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.profiles where id = auth.uid() and role in ('leader','admin'))
+$$;
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.profiles where id = auth.uid() and role = 'admin')
+$$;
+
+-- Novo cadastro entra como "pending". O primeiro cadastro do sistema vira administrador.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, name, email, role)
+  values (new.id,
+          coalesce(nullif(trim(new.raw_user_meta_data->>'name'), ''), split_part(new.email, '@', 1)),
+          new.email,
+          case when exists(select 1 from public.profiles) then 'pending' else 'admin' end)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+alter table public.profiles enable row level security;
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select to authenticated
+  using (id = auth.uid() or public.is_member());
+drop policy if exists profiles_update_self on public.profiles;
+create policy profiles_update_self on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+-- Cada pessoa só altera nome e aparência; o papel muda apenas pela função set_role (admin).
+revoke update on public.profiles from authenticated;
+grant update (name, skin, hair, coat) on public.profiles to authenticated;
+
+create or replace function public.set_role(target uuid, new_role text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Somente administradores'; end if;
+  if new_role not in ('pending','leader','admin','blocked') then raise exception 'Papel inválido'; end if;
+  if target = auth.uid() and new_role <> 'admin' then raise exception 'Você não pode remover o próprio acesso de administrador'; end if;
+  update public.profiles set role = new_role where id = target;
+end $$;
+revoke all on function public.set_role(uuid, text) from public, anon;
+grant execute on function public.set_role(uuid, text) to authenticated;
+
+-- ============ CÉLULAS ============
+create table if not exists public.cells (
+  id uuid primary key default gen_random_uuid(),
+  leader_id uuid not null unique references public.profiles on delete cascade,
+  name text not null check (char_length(name) between 2 and 80),
+  bairro text not null,
+  weekday smallint not null check (weekday between 0 and 6),
+  hour text not null default '19:30',
+  created_at timestamptz not null default now()
+);
+alter table public.cells enable row level security;
+drop policy if exists cells_read on public.cells;
+create policy cells_read on public.cells for select to authenticated using (public.is_member());
+drop policy if exists cells_insert on public.cells;
+create policy cells_insert on public.cells for insert to authenticated
+  with check (leader_id = auth.uid() and public.is_member());
+drop policy if exists cells_update on public.cells;
+create policy cells_update on public.cells for update to authenticated
+  using (leader_id = auth.uid() and public.is_member()) with check (leader_id = auth.uid());
+drop policy if exists cells_delete on public.cells;
+create policy cells_delete on public.cells for delete to authenticated
+  using (leader_id = auth.uid() or public.is_admin());
+
+-- ============ REUNIÕES ============
+create table if not exists public.meetings (
+  id uuid primary key default gen_random_uuid(),
+  cell_id uuid not null references public.cells on delete cascade,
+  day date not null,
+  present int not null check (present between 0 and 500),
+  visitors int not null default 0 check (visitors between 0 and 500),
+  decisions int not null default 0 check (decisions between 0 and 500),
+  notes text check (char_length(notes) <= 1000),
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists meetings_cell_day on public.meetings (cell_id, day);
+create or replace function public.owns_cell(c uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.cells where id = c and leader_id = auth.uid())
+$$;
+alter table public.meetings enable row level security;
+-- Observações e detalhes completos: só o líder da célula e o admin.
+drop policy if exists meetings_read on public.meetings;
+create policy meetings_read on public.meetings for select to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id));
+drop policy if exists meetings_insert on public.meetings;
+create policy meetings_insert on public.meetings for insert to authenticated
+  with check (public.is_member() and public.owns_cell(cell_id) and created_by = auth.uid());
+drop policy if exists meetings_delete on public.meetings;
+create policy meetings_delete on public.meetings for delete to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id));
+
+-- (A visão meeting_stats, com os números de todas as células, fica na seção da versão 2.)
+
+-- ============ FOTOS (privadas: líder da célula + admin) ============
+create table if not exists public.photos (
+  id uuid primary key default gen_random_uuid(),
+  meeting_id uuid not null references public.meetings on delete cascade,
+  path text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.photos enable row level security;
+drop policy if exists photos_read on public.photos;
+create policy photos_read on public.photos for select to authenticated
+  using (public.is_admin() or exists(select 1 from public.meetings m where m.id = meeting_id and public.owns_cell(m.cell_id)));
+drop policy if exists photos_insert on public.photos;
+create policy photos_insert on public.photos for insert to authenticated
+  with check (exists(select 1 from public.meetings m where m.id = meeting_id and public.owns_cell(m.cell_id))
+              and split_part(path, '/', 1) = auth.uid()::text);
+drop policy if exists photos_delete on public.photos;
+create policy photos_delete on public.photos for delete to authenticated
+  using (public.is_admin() or split_part(path, '/', 1) = auth.uid()::text);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos', 'fotos', false, 3145728, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = false;
+
+drop policy if exists fotos_upload on storage.objects;
+create policy fotos_upload on storage.objects for insert to authenticated
+  with check (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text and public.is_member());
+drop policy if exists fotos_read on storage.objects;
+create policy fotos_read on storage.objects for select to authenticated
+  using (bucket_id = 'fotos' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+drop policy if exists fotos_delete on storage.objects;
+create policy fotos_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'fotos' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+-- =====================================================================
+-- VERSÃO 2 · Parceiro de Deus, Dia perfeito, itens e relatório de visitantes
+-- (seguro rodar de novo; acrescenta colunas e tabelas que faltarem)
+-- =====================================================================
+alter table public.meetings add column if not exists offering numeric(10,2) not null default 0 check (offering >= 0 and offering <= 100000);
+alter table public.profiles add column if not exists gear text not null default '' check (char_length(gear) <= 400);
+grant update (name, skin, hair, coat, gear) on public.profiles to authenticated;
+
+-- "Dia perfeito": 1+ aceitou Jesus, 7+ presentes, 1+ visitante e R$ 10+ de Parceiro de Deus.
+-- Os outros líderes veem só se o dia foi perfeito, nunca o valor da oferta.
+create or replace view public.meeting_stats as
+  select id, cell_id, day, present, visitors, decisions,
+         (decisions >= 1 and present >= 7 and visitors >= 1 and offering >= 10) as perfect
+  from public.meetings where public.is_member();
+revoke all on public.meeting_stats from anon;
+grant select on public.meeting_stats to authenticated;
+
+-- Relatório de contato dos visitantes: só o líder da célula e o admin.
+create table if not exists public.visitors (
+  id uuid primary key default gen_random_uuid(),
+  meeting_id uuid not null references public.meetings on delete cascade,
+  cell_id uuid not null references public.cells on delete cascade,
+  name text not null check (char_length(name) between 2 and 80),
+  phone text check (char_length(phone) <= 30),
+  bairro text check (char_length(bairro) <= 60),
+  accepted boolean not null default false,
+  prayer text check (char_length(prayer) <= 500),
+  consent boolean not null default false,
+  status text not null default 'novo' check (status in ('novo','contato','voltou','integrado')),
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists visitors_cell on public.visitors (cell_id, created_at desc);
+alter table public.visitors enable row level security;
+drop policy if exists visitors_read on public.visitors;
+create policy visitors_read on public.visitors for select to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id));
+drop policy if exists visitors_insert on public.visitors;
+create policy visitors_insert on public.visitors for insert to authenticated
+  with check (public.is_member() and public.owns_cell(cell_id) and created_by = auth.uid()
+              and exists(select 1 from public.meetings m where m.id = meeting_id and m.cell_id = cell_id));
+drop policy if exists visitors_update on public.visitors;
+create policy visitors_update on public.visitors for update to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id)) with check (public.is_admin() or public.owns_cell(cell_id));
+revoke update on public.visitors from authenticated;
+grant update (status, phone, prayer) on public.visitors to authenticated;
+drop policy if exists visitors_delete on public.visitors;
+create policy visitors_delete on public.visitors for delete to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id));
+
+-- =====================================================================
+-- VERSÃO 3 · Igreja no mapa (cultos e avisos), presença nos cultos, recados entre líderes
+-- =====================================================================
+-- Agenda fixa da igreja (o admin edita). weekday: 0=domingo … 6=sábado. Horários "HH:MM" ou vazio.
+create table if not exists public.services (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 80),
+  weekday smallint not null check (weekday between 0 and 6),
+  starts text not null default '' check (starts = '' or starts ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  ends text not null default '' check (ends = '' or ends ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  created_at timestamptz not null default now()
+);
+-- Avisos extras que aparecem quando o avatar chega na igreja.
+create table if not exists public.notices (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 2 and 90),
+  body text not null default '' check (char_length(body) <= 600),
+  until date,
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.services enable row level security;
+alter table public.notices enable row level security;
+drop policy if exists services_read on public.services;
+create policy services_read on public.services for select to authenticated using (true);
+drop policy if exists services_admin on public.services;
+create policy services_admin on public.services for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists notices_read on public.notices;
+create policy notices_read on public.notices for select to authenticated using (true);
+drop policy if exists notices_admin on public.notices;
+create policy notices_admin on public.notices for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.services, public.notices to authenticated;
+
+-- Agenda inicial (só entra se a tabela estiver vazia). Ajuste os horários no Painel do administrador.
+insert into public.services (name, weekday, starts, ends)
+select * from (values ('Culto de Campanha', 2, '', ''), ('Arena Jovem', 6, '', '19:00'),
+                      ('Culto da Presença de Deus', 0, '', '12:00'), ('Culto da Família', 0, '18:00', '')) v
+where not exists (select 1 from public.services);
+
+-- Presença das pessoas da célula nos cultos: líder da célula e admin.
+create table if not exists public.attendance (
+  id uuid primary key default gen_random_uuid(),
+  cell_id uuid not null references public.cells on delete cascade,
+  day date not null,
+  service text not null check (char_length(service) between 2 and 80),
+  names text[] not null default '{}' check (array_length(names, 1) is null or array_length(names, 1) <= 300),
+  total int not null check (total between 0 and 1000),
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists attendance_cell_day on public.attendance (cell_id, day desc);
+alter table public.attendance enable row level security;
+drop policy if exists attendance_read on public.attendance;
+create policy attendance_read on public.attendance for select to authenticated using (public.is_admin() or public.owns_cell(cell_id));
+drop policy if exists attendance_insert on public.attendance;
+create policy attendance_insert on public.attendance for insert to authenticated
+  with check (public.is_member() and public.owns_cell(cell_id) and created_by = auth.uid());
+drop policy if exists attendance_delete on public.attendance;
+create policy attendance_delete on public.attendance for delete to authenticated using (public.is_admin() or public.owns_cell(cell_id));
+grant select, insert, delete on public.attendance to authenticated;
+
+-- Recados e visitas entre líderes (body vazio = só "passou por aqui").
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  cell_id uuid not null references public.cells on delete cascade,
+  from_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  body text check (char_length(body) <= 500),
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_cell on public.messages (cell_id, created_at desc);
+alter table public.messages enable row level security;
+drop policy if exists messages_read on public.messages;
+create policy messages_read on public.messages for select to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id) or from_id = auth.uid());
+drop policy if exists messages_insert on public.messages;
+create policy messages_insert on public.messages for insert to authenticated
+  with check (public.is_member() and from_id = auth.uid() and not public.owns_cell(cell_id) and read_at is null);
+drop policy if exists messages_update on public.messages;
+create policy messages_update on public.messages for update to authenticated
+  using (public.owns_cell(cell_id)) with check (public.owns_cell(cell_id));
+revoke update on public.messages from authenticated;
+grant select, insert on public.messages to authenticated;
+grant update (read_at) on public.messages to authenticated;
+drop policy if exists messages_delete on public.messages;
+create policy messages_delete on public.messages for delete to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id) or from_id = auth.uid());
+grant delete on public.messages to authenticated;
+
+-- =====================================================================
+-- VERSÃO 4 · Progresso do jogo salvo no servidor (XP, baús, quiz, missões) — cada um só vê o seu
+-- =====================================================================
+create table if not exists public.progress (
+  user_id uuid primary key default auth.uid() references public.profiles on delete cascade,
+  data jsonb not null default '{}'::jsonb check (pg_column_size(data) < 200000),
+  updated_at timestamptz not null default now()
+);
+alter table public.progress enable row level security;
+drop policy if exists progress_own on public.progress;
+create policy progress_own on public.progress for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update on public.progress to authenticated;
+
+-- =====================================================================
+-- VERSÃO 5 · Endurecimento (recomendações do relatório de segurança do Supabase)
+-- =====================================================================
+revoke all on all tables in schema public from anon;
+revoke execute on function public.is_member(), public.is_admin(), public.owns_cell(uuid) from public, anon;
+grant execute on function public.is_member(), public.is_admin(), public.owns_cell(uuid) to authenticated;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.set_role(uuid, text) from public, anon;
+create or replace function public.meeting_stats_rows()
+returns table (id uuid, cell_id uuid, day date, present int, visitors int, decisions int, perfect boolean)
+language sql stable security definer set search_path = public as $$
+  select m.id, m.cell_id, m.day, m.present, m.visitors, m.decisions,
+         (m.decisions >= 1 and m.present >= 7 and m.visitors >= 1 and m.offering >= 10)
+  from public.meetings m where public.is_member()
+$$;
+revoke execute on function public.meeting_stats_rows() from public, anon;
+grant execute on function public.meeting_stats_rows() to authenticated;
+drop view if exists public.meeting_stats;
+create view public.meeting_stats with (security_invoker = true) as select * from public.meeting_stats_rows();
+revoke all on public.meeting_stats from anon;
+grant select on public.meeting_stats to authenticated;

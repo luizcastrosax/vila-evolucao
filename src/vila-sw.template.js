@@ -1,0 +1,37 @@
+const hashes=__HASHES__;
+const base=self.registration.scope;
+const cacheName='vila-shell-'+"__VERSION__";
+const assetURLs=new Map(Object.entries(hashes).map(([file,hash])=>[new URL(file,base).href,hash]));
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(cacheName);
+  try {
+    for (const [url,expected] of assetURLs) {
+      const r=await fetch(url,{cache:'reload',credentials:'same-origin',redirect:'error'});
+      if (!r.ok) throw Error('Arquivo indisponível');
+      const bytes=await r.arrayBuffer();
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+      if (digest!==expected) throw Error('Conteúdo diferente da versão publicada');
+      await cache.put(url,new Response(bytes,{headers:{'Content-Type':r.headers.get('Content-Type')||'application/octet-stream'}}));
+    }
+  } catch(e) { await caches.delete(cacheName); throw e; }
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for(const name of await caches.keys()) if(name.startsWith('vila-shell-') && name!==cacheName) await caches.delete(name);
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET') return;
+  const url=new URL(req.url);
+  if(url.origin!==self.location.origin||url.search) return;
+  const home=url.href===base || url.href===new URL('index.html',base).href;
+  if(home && req.mode==='navigate') {
+    event.respondWith(fetch(req).catch(async()=>{
+      const copy=await caches.match(new URL('vila-offline.html',base).href,{cacheName});
+      return copy || Response.error();
+    }));
+  } else if(assetURLs.has(url.href)) {
+    event.respondWith(caches.match(req,{cacheName}).then(copy=>copy||fetch(req)));
+  }
+});

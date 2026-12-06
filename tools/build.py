@@ -9,6 +9,7 @@ html = (src / 'app.html').read_text(encoding='utf-8')
 html = html.replace('__BAIRROS__', (src / 'bairros.json').read_text(encoding='utf-8').strip())
 html = html.replace('__LOCATIONS__', (src / 'locations.json').read_text(encoding='utf-8').strip())
 html = html.replace('__PILAR__', (src / 'pilar.json').read_text(encoding='utf-8').strip())
+html = html.replace('__BUILD__', hashlib.sha256(html.encode()).hexdigest()[:12])
 assert '__BAIRROS__' not in html and '__LOCATIONS__' not in html and '__PILAR__' not in html
 dist.mkdir(exist_ok=True)
 for name in ('index.html', 'vila-offline.html'):

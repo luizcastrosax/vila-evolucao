@@ -125,9 +125,9 @@ with sync_playwright() as pw:
     assert 'aceitou o convite' in text('#feedback'); click('#next')
     assert re.search(r'(\d+) XP', text('#level')).group(1) == str(st()['xp'])
 
-    # Escola da Palavra: chegar pelo mapa e fazer as três atividades
+    # Instituto de Vencedores: chegar pelo mapa e fazer as três atividades
     page.evaluate('vilaDebug.school()'); wait()
-    assert 'Escola da Palavra' in text('#act'); act()
+    assert 'Instituto de Vencedores' in text('#act'); act()
     assert 'Estudo do dia' in text('#placeTitle')
     xp0 = st()['xp']
     page.locator('#placeActs').get_by_role('button', name='Quiz do dia').click()
@@ -369,7 +369,7 @@ with sync_playwright() as pw:
     # Economia mais apertada e perguntas por faixa de nível
     assert page.evaluate('vilaDebug.fareKm(10,"uber")') == 105 and page.evaluate('vilaDebug.fareKm(10,"taxi")') == 70
     assert page.evaluate('vilaDebug.tier()') >= 1 and 'Sua faixa' in text('#tierInfo')
-    # Escala do Êxito na Escola da Palavra
+    # Escala do Êxito na Instituto de Vencedores
     xv = st()['xp']; page.locator('#schoolBtns').get_by_role('button', name='Escala do Êxito').click(); wait(200)
     stages = set()
     for k in range(5):
@@ -410,6 +410,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

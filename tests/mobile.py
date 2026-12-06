@@ -27,7 +27,23 @@ with sync_playwright() as pw:
     page.set_default_timeout(6000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto(url)
+    # Layout de jogo: mapa em tela cheia e tudo o mais no menu ⋯
+    page.goto(url); page.wait_for_timeout(700)
+    vw = page.evaluate('[innerWidth,innerHeight]'); gb = page.locator('#game').bounding_box()
+    assert abs(gb['width'] - vw[0]) < 2 and abs(gb['height'] - vw[1]) < 2, (gb, vw)
+    assert not page.locator('#rank').is_visible() and page.locator('#menuBtn').is_visible()
+    page.click('#profileBtn', force=True) if False else None
+    page.click('#startBtn'); page.fill('#aemail', 'admin@exemplo.com'); page.fill('#apass', 'demo123'); page.click('#authGo'); page.wait_for_timeout(600)
+    page.click('#menuBtn'); page.wait_for_timeout(200)
+    assert not page.locator('#game').is_visible() and page.locator('#tabbar').is_visible()
+    tabs = page.locator('#tabs button').all_inner_texts(); assert 'Admin' in tabs, tabs
+    page.locator('#tabs button', has_text='Admin').click(); assert page.locator('#adminPanel').is_visible() and not page.locator('#schoolPanel').is_visible()
+    page.locator('#tabs button', has_text='Célula e rede').click(); assert page.locator('#rank').is_visible() and not page.locator('#adminPanel').is_visible()
+    page.click('#backGame'); page.wait_for_timeout(200); assert page.locator('#game').is_visible() and not page.locator('#rank').is_visible()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.click('#menuBtn'); page.locator('#tabs button', has_text='Jogo').click(); page.click('#logoutBtn'); page.wait_for_timeout(400)
+    page.evaluate("localStorage.clear()")
+    page.goto(url + '/?classic=1')
     st = lambda: page.evaluate('vilaDebug.state()')
     click, text = page.click, page.inner_text
     act = lambda: page.locator('#act').click(force=True)  # o botão pulsa; force evita esperar a animação
@@ -376,6 +392,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

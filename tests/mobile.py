@@ -37,6 +37,10 @@ with sync_playwright() as pw:
     page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()'), 'minimapa'
     rb = page.locator('#radar').bounding_box(); assert rb['x'] + rb['width'] <= vw[0] and rb['width'] > 80
     page.click('#radar'); page.wait_for_timeout(300); assert not page.evaluate('vilaDebug.radar()'); page.click('#wide'); page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()')
+    lab = [page.get_attribute('#somBtn', 'aria-label')]
+    for _ in range(3): page.click('#somBtn'); page.wait_for_timeout(120); lab.append(page.get_attribute('#somBtn', 'aria-label'))
+    assert lab[0] == lab[3] and len(set(lab)) == 3, lab
+    assert page.evaluate('!!(SND.ac && SND.ac.state)'), 'áudio iniciado'
     page.click('#menuBtn'); page.wait_for_timeout(200)
     assert not page.locator('#game').is_visible() and page.locator('#tabbar').is_visible()
     tabs = page.locator('#tabs button').all_inner_texts(); assert 'Admin' in tabs, tabs
@@ -410,6 +414,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

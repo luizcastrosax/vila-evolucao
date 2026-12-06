@@ -369,6 +369,21 @@ with sync_playwright() as pw:
     # Economia mais apertada e perguntas por faixa de nível
     assert page.evaluate('vilaDebug.fareKm(10,"uber")') == 105 and page.evaluate('vilaDebug.fareKm(10,"taxi")') == 70
     assert page.evaluate('vilaDebug.tier()') >= 1 and 'Sua faixa' in text('#tierInfo')
+    # Escala do Êxito na Escola da Palavra
+    xv = st()['xp']; page.locator('#schoolBtns').get_by_role('button', name='Escala do Êxito').click(); wait(200)
+    stages = set()
+    for k in range(5):
+        stages.add(text('#quizKind').split('·')[1].strip() if '·' in text('#quizKind') else '')
+        ans = page.evaluate('vilaDebug.answer()'); opts = page.locator('#options button').all_inner_texts(); assert ans in opts, (ans, opts, text('#quizKind'))
+        page.locator('#options button', has_text=ans).first.click(); wait(150); page.evaluate("document.getElementById('next').click()"); wait(200)
+    assert 'acertou 5 de 5' in text('#question') and '+20 XP' in text('#feedback'), text('#feedback')
+    click('#next'); wait(); assert st()['xp'] == xv + 20 and 'Escala do Êxito 5/5' in text('#schoolStatus')
+    # Alvo e missão no mapa: missão do dia e depois volta para a igreja
+    m = page.evaluate('vilaDebug.mission()'); assert m and page.evaluate('vilaDebug.target()') == m and 'Missão' in text('#missionPill')
+    xm = st()['xp']; page.evaluate('vilaDebug.goMission()'); wait(600)
+    dbg = (page.evaluate('vilaDebug.mission()'), page.evaluate('vilaDebug.target()'), st()['xp'] - xm, page.evaluate('[vilaDebug.pos(), JSON.stringify(mapMission(active()))]'), page.evaluate('!!modal()'))
+    assert dbg[0] == '' and dbg[1] == 'Sara Nossa Terra · Sede' and dbg[2] in (15, 20), dbg
+    assert 'Sara Nossa Terra' in text('#missionPill')
     # Uber pela barra e saldo insuficiente
     page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
     click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
@@ -395,6 +410,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

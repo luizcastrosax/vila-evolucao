@@ -353,3 +353,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.network_totals(date) from public, anon;
 grant execute on function public.network_totals(date) to authenticated;
+
+-- v7: mais opções de avatar (5 tons de pele, 6 cabelos, 8 roupas)
+alter table public.profiles drop constraint if exists profiles_skin_check, add constraint profiles_skin_check check (skin between 0 and 4);
+alter table public.profiles drop constraint if exists profiles_hair_check, add constraint profiles_hair_check check (hair between 0 and 5);
+alter table public.profiles drop constraint if exists profiles_coat_check, add constraint profiles_coat_check check (coat between 0 and 7);

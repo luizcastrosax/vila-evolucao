@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         click('#profileBtn'); page.fill('#aemail', email); page.fill('#apass', pw); click('#authGo'); wait(500)
 
     # Abertura sem login, em modo demonstração
-    assert page.evaluate('vilaDebug.areas') == 51 and st()['demo']
+    assert page.evaluate('vilaDebug.areas') == 63 and st()['demo']
     assert page.locator('#startCard').is_visible() and page.locator('#demoBanner').is_visible()
     assert 'Entre' in text('#rank')
 
@@ -204,7 +204,7 @@ with sync_playwright() as pw:
     page.evaluate('vilaDebug.pier(0)'); wait()
     assert 'Barco para Pilar' in text('#act'); act()
     page.locator('#placeActs').get_by_role('button', name='Fazer a travessia').click(); wait(500)
-    assert text('#district') == 'Pilar' and 'Barco para Maceió' in text('#act')
+    assert text('#district') == 'Centro (Pilar)' and 'Barco para Maceió' in text('#act')
     # Baú escondido em Pilar
     page.evaluate("vilaDebug.chest('fishcoin')"); wait()
     assert 'Abrir baú' in text('#act'); act()
@@ -341,7 +341,7 @@ with sync_playwright() as pw:
     assert st()['role'] == 'leader' and st()['houses'] == 7
 
     # Moedas, táxi, Uber, loja e velocidade (mapa ampliado 2,5×)
-    assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 7000 and page.evaluate('vilaDebug.pos().ws') == 2.5
+    assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 7000 and page.evaluate('vilaDebug.pos().ws') == 3.5
     assert 'moedas' in text('#coinBadge') and len(page.evaluate('vilaDebug.taxis()')) >= 8
     page.evaluate('vilaDebug.addXp(1200)'); wait(200)
     page.evaluate('vilaDebug.taxi(0)'); wait(400)
@@ -392,6 +392,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

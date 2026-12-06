@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     lab = [page.get_attribute('#somBtn', 'aria-label')]
     for _ in range(3): page.click('#somBtn'); page.wait_for_timeout(120); lab.append(page.get_attribute('#somBtn', 'aria-label'))
     assert lab[0] == lab[3] and len(set(lab)) == 3, lab
-    assert page.evaluate('!!(SND.ac && SND.ac.state)'), 'áudio iniciado'
+    au = page.evaluate('vilaDebug.audio()'); assert au['state'] == 'running' and au['silent'], au
     page.click('#menuBtn'); page.wait_for_timeout(200)
     assert not page.locator('#game').is_visible() and page.locator('#tabbar').is_visible()
     tabs = page.locator('#tabs button').all_inner_texts(); assert 'Admin' in tabs, tabs

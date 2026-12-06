@@ -122,14 +122,15 @@ with sync_playwright() as pw:
             page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click()
             assert 'Correto' in text('#feedback')
         click('#next')
-    assert 'acertou 4 de 5' in text('#question') and '+12 XP' in text('#feedback')
+    gain = int(re.search(r'\+(12|16|20|24) XP', text('#feedback')).group(1))
+    assert 'acertou 4 de 5' in text('#question')
     click('#next'); wait()
-    assert st()['xp'] == xp0 + 12
+    assert st()['xp'] == xp0 + gain
     # nova rodada no mesmo dia não dá XP
     page.locator('#schoolBtns').get_by_role('button', name='Quiz do dia').click()
     for i in range(5):
         page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); click('#next')
-    assert 'só a primeira rodada' in text('#feedback').lower() and st()['xp'] == xp0 + 12
+    assert 'só a primeira rodada' in text('#feedback').lower() and st()['xp'] == xp0 + gain
     click('#next')
     # Ordem dos livros (com um erro)
     page.locator('#schoolBtns').get_by_role('button', name='Ordem dos livros').click()
@@ -151,7 +152,7 @@ with sync_playwright() as pw:
     page.locator('#options button', has_text=right).click()
     assert '+10 XP' in text('#feedback'); click('#next')
     assert 'descoberto (+10 XP)' in text('#schoolStatus') and 'Quiz do dia 4/5' in text('#schoolStatus')
-    assert st()['xp'] in (xp0 + 32, xp0 + 57)  # +25 se as três missões do dia fecharem aqui
+    assert st()['xp'] in (xp0 + gain + 20, xp0 + gain + 45)  # +25 se as três missões do dia fecharem aqui
     assert page.locator('#daily li').count() == 3
 
     # Igreja: aviso fixo no mapa segue a agenda da semana
@@ -346,6 +347,9 @@ with sync_playwright() as pw:
         page.evaluate(f'vilaDebug.goArea({nf!r})'); wait(300)
         assert 'conquistado' in text('#placeText') and page.locator('#placeActs button', has_text='Uber').count() == 0
         page.keyboard.press('Escape'); wait(200)
+    # Economia mais apertada e perguntas por faixa de nível
+    assert page.evaluate('vilaDebug.fareKm(10,"uber")') == 105 and page.evaluate('vilaDebug.fareKm(10,"taxi")') == 70
+    assert page.evaluate('vilaDebug.tier()') >= 1 and 'Sua faixa' in text('#tierInfo')
     # Uber pela barra e saldo insuficiente
     page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
     click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
@@ -372,6 +376,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

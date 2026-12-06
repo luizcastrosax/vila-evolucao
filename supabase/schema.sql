@@ -322,3 +322,34 @@ drop view if exists public.meeting_stats;
 create view public.meeting_stats with (security_invoker = true) as select * from public.meeting_stats_rows();
 revoke all on public.meeting_stats from anon;
 grant select on public.meeting_stats to authenticated;
+
+-- =====================================================================
+-- VERSÃO 6 · Meta coletiva da rede (o admin define; todos os líderes veem o progresso)
+-- =====================================================================
+create table if not exists public.network_goals (
+  month text primary key check (month ~ '^[0-9]{4}-[0-9]{2}$'),
+  metric text not null check (metric in ('visitantes','decisoes','reunioes','presenca_cultos')),
+  target int not null check (target between 1 and 100000),
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.network_goals enable row level security;
+drop policy if exists goals_read on public.network_goals;
+create policy goals_read on public.network_goals for select to authenticated using (public.is_member());
+drop policy if exists goals_admin on public.network_goals;
+create policy goals_admin on public.network_goals for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.network_goals to authenticated;
+revoke all on public.network_goals from anon;
+
+-- Totais da rede por mês (só números agregados; nada de nomes nem ofertas).
+create or replace function public.network_totals(since date)
+returns table (month text, visitantes bigint, decisoes bigint, reunioes bigint, presenca_cultos bigint)
+language sql stable security definer set search_path = public as $$
+  with m as (select to_char(day,'YYYY-MM') as month, sum(visitors) v, sum(decisions) d, count(*) r from public.meetings where day >= since group by 1),
+       a as (select to_char(day,'YYYY-MM') as month, sum(total) t from public.attendance where day >= since group by 1)
+  select coalesce(m.month,a.month), coalesce(m.v,0), coalesce(m.d,0), coalesce(m.r,0), coalesce(a.t,0)
+  from m full join a on a.month = m.month
+  where public.is_member()
+$$;
+revoke execute on function public.network_totals(date) from public, anon;
+grant execute on function public.network_totals(date) to authenticated;

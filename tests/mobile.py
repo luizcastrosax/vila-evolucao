@@ -209,6 +209,21 @@ with sync_playwright() as pw:
     assert g.get('feet') == 'sandals' and 'off' not in g, g
     assert page.locator('#collection figure:not(.lock)', has_text='Peixe com a moeda').count() == 1
 
+    # Maná de cada dia: 6 dias até ontem + hoje = 7 → Jarro do maná
+    ontem = page.evaluate('daysAgo(1)')
+    page.evaluate(f"vilaDebug.setStreak('{ontem}', 6)"); page.evaluate('vilaDebug.tick()'); wait(300)
+    assert '7 dias seguidos' in text('#streakTitle') and 'manna' in page.evaluate('vilaDebug.owned()')
+    # Natal: 6 estrelas → Estrela de Belém
+    assert page.locator('#eventPanel').is_visible()
+    for i in range(6):
+        page.evaluate(f'vilaDebug.star({i})'); wait(250)
+    assert 'Estrelas encontradas: 6/12' in text('#xmasBox') and 'bstar' in page.evaluate('vilaDebug.owned()')
+    # Medalhas e temporada
+    assert int(re.search(r'(\d+)/', text('#medalTitle')).group(1)) >= 4
+    assert 'pontos' in text('#seasonText') and page.locator('#seasonTiers .tier').count() == 4
+    # Mapa à noite e de madrugada sem erros
+    page.evaluate("window.__now='2026-12-06T21:00:00-03:00'"); wait(400); page.evaluate("window.__now='2026-12-07T03:00:00-03:00'"); wait(300); page.evaluate('window.__now=null')
+
     # Novo líder se cadastra e fica aguardando
     click('#logoutBtn'); wait()
     assert page.locator('#startCard').is_visible()
@@ -287,6 +302,11 @@ with sync_playwright() as pw:
     page.locator('#svcList .svc[data-name="Culto da Família"] input[type=time]').nth(1).fill('20:00'); click('#svcSaveAll'); wait(400)
     page.evaluate('window.__now=null')
     assert 'Culto da Família' in text('#attAdmin')
+    # Meta coletiva e painel de crescimento
+    page.select_option('#gMetric', value='visitantes'); page.fill('#gTarget', '2'); page.locator('#gf button').click(); wait(500)
+    assert 'Meta salva' in text('#gMsg') and page.locator('#goalPanel').is_visible() and '2 visitantes' in text('#goalTitle')
+    assert page.locator('#growth tr').count() == 7
+    assert 'net153' in page.evaluate('vilaDebug.owned()')  # a rede já tem 2+ visitantes no mês
     login('marcos@exemplo.com')
 
     # Convite pronto no painel do admin
@@ -311,6 +331,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

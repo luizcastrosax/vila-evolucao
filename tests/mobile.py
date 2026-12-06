@@ -323,6 +323,40 @@ with sync_playwright() as pw:
     page.reload(); wait(800)
     assert st()['role'] == 'leader' and st()['houses'] == 7
 
+    # Moedas, táxi, Uber, loja e velocidade (mapa ampliado 2,5×)
+    assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 7000 and page.evaluate('vilaDebug.pos().ws') == 2.5
+    assert 'moedas' in text('#coinBadge') and len(page.evaluate('vilaDebug.taxis()')) >= 8
+    page.evaluate('vilaDebug.addXp(1200)'); wait(200)
+    page.evaluate('vilaDebug.taxi(0)'); wait(400)
+    assert 'táxi' in page.inner_text('#act').lower(), page.inner_text('#act')
+    act(); wait(300); assert 'ponto de táxi' in text('#placeKind').lower()
+    n_opts = page.locator('#placeBody select option').count(); assert n_opts > 10
+    page.select_option('#placeBody select', index=n_opts - 1)
+    c0 = page.evaluate('vilaDebug.coins()'); price = page.evaluate(f'vilaDebug.fare({n_opts - 1},"taxi")'); uber = page.evaluate(f'vilaDebug.fare({n_opts - 1},"uber")')
+    assert price < uber and 'moedas' in text('#placeBody')
+    p0 = page.evaluate('vilaDebug.pos()')
+    page.locator('#placeActs button', has_text='Chamar táxi').click(); wait(300)
+    assert page.evaluate('vilaDebug.riding()'); wait(5200)
+    assert not page.evaluate('vilaDebug.riding()') and page.evaluate('vilaDebug.coins()') == c0 - price
+    assert page.evaluate('vilaDebug.pos()')['x'] != p0['x']
+    # Uber pela barra e saldo insuficiente
+    page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
+    click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
+    page.locator('#placeActs button', has_text='Chamar Uber').click(); wait(300)
+    assert not page.evaluate('vilaDebug.riding()') and 'Faltam' in text('#toasts')
+    # Loja: comprar e usar item de velocidade
+    page.evaluate('vilaDebug.addXp(800)'); wait(300); c1 = page.evaluate('vilaDebug.coins()')
+    page.locator('#shopList button', has_text='250 moedas').click(); wait(400)
+    assert 'asael' in page.evaluate('vilaDebug.owned()') and page.evaluate('vilaDebug.coins()') == c1 - 250
+    click('#profileBtn'); wait(300); page.locator('#gearBox .itemBtn[data-id="asael"]').click(); click('#pf .act button:last-child'); wait(500)
+    assert abs(page.evaluate('vilaDebug.spd()') - 1.35) < 1e-6, page.evaluate('vilaDebug.spd()')
+    assert 'Velocidade atual' in text('#speedNow')
+    # Marco descoberto agora abre o transporte em vez de teletransportar
+    page.locator('#stops button').first.click(); wait(300)
+    if page.locator('#placeDlg[open]').count():
+        assert 'Ir até' in text('#placeTitle') or 'transporte' in text('#placeKind').lower(); page.keyboard.press('Escape'); wait(200)
+
+    assert page.locator('#iconPanel').is_visible() and 'Adicionar à Tela de Início' in text('#iconPanel')
     # Leitura, retrospectiva, tela cheia e layout
     click('#readToday'); assert page.locator('#readToday').is_disabled()
     click('#recapBtn'); click('#forward'); assert 'reuni' in text('#headline'); click('#recap .close')
@@ -331,6 +365,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 51 lugares (Maceió + Pilar), barco, baú escondido, itens por nível, baú do avatar, pioneiro, Escola da Palavra, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

@@ -1,6 +1,7 @@
 """Testes de ponta a ponta (celular) do Vila Evolução em MODO DEMONSTRAÇÃO: python tests/mobile.py dist"""
 import os
 import re
+PIX = 'Financeiro.evolutionteam@gmail.com'
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -105,6 +106,7 @@ with sync_playwright() as pw:
     click('#meetGo'); wait()
     assert 'autorização' in text('#meetMsg')
     page.check('#mconsent'); click('#meetGo'); wait(900)
+    wait(500); assert 'boas-vindas' in text('#placeKind').lower() and 'instagram.com/evolutionteam12' in page.locator('#placeBody a').first.get_attribute('href').replace('%2F','/').replace('%3A',':'), text('#placeKind'); page.keyboard.press('Escape'); wait(200)
     assert not page.locator('#meetDlg').is_visible()
     assert '15 presentes' in text('#cellBox') and 'Orar pela família Silva' in text('#cellBox') and 'Dia perfeito' in text('#cellBox')
     assert 'Carla Teste' in text('#cellBox') and page.locator('#cellBox a', has_text='WhatsApp').count() >= 1
@@ -519,12 +521,14 @@ with sync_playwright() as pw:
     assert page.locator('#iconPanel').is_visible() and 'Adicionar à Tela de Início' in text('#iconPanel')
     # Administrativo: pessoas com telefone, chamada na célula, culto, acompanhamento
     login('marcos@exemplo.com'); wait(300)
+    assert PIX in text('#pddBox') and 'Tema de hoje' in text('#pddBox') and page.evaluate('PDD_TEMAS.length') >= 30
     assert page.locator('#carePanel').is_visible() and 'pessoas acompanhadas' in text('#careStats') and page.locator('#careList .prow').count() >= 3
     xp0 = st()['xp']; c0 = page.evaluate('vilaDebug.care()')
     click('#pNew'); wait(200); assert page.locator('#pDlg[open]').count()
     ins = page.locator('#pBody input'); ins.nth(0).fill('Visitante Teste'); ins.nth(1).fill('(82) 98111-2233')
     click('#pSave'); wait(200); assert 'LGPD' in text('#pMsg'), text('#pMsg')
     page.locator('#pBody input[type=checkbox]').first.check(); click('#pSave'); wait(400)
+    wait(500); assert 'boas-vindas' in text('#placeKind').lower(); page.keyboard.press('Escape'); wait(200)
     assert not page.locator('#pDlg[open]').count() and page.evaluate('vilaDebug.care()')['pessoas'] == c0['pessoas'] + 1 and st()['xp'] == xp0 + 10, (text('#pMsg'), st()['xp'] - xp0)
     click('#pNew'); wait(200); ins = page.locator('#pBody input'); ins.nth(0).fill('Outro Nome'); ins.nth(1).fill('82 981112233'); page.locator('#pBody input[type=checkbox]').first.check(); click('#pSave'); wait(300)
     assert 'Já existe cadastro' in text('#pMsg'), text('#pMsg'); page.locator('#pActs button', has_text='Fechar').click(); wait(150)

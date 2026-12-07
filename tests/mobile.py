@@ -767,6 +767,15 @@ with sync_playwright() as pw:
     assert page.evaluate('vilaDebug.coins()') == c2 + 55 and page.evaluate('vilaDebug.arts()')['bag'].get('flecha', 0) == nf - 1, (page.evaluate('vilaDebug.coins()'), c2)
     page.evaluate('vilaDebug.duo(false)'); page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     page.evaluate("showTab('jogo')"); assert 'Mochila' in page.inner_text('#artTitle') and page.locator('#artSpots .item').count() >= 1
+    # Usar em todos: pedra lisa armada cai sozinha na próxima pergunta; espadas guardadas para a próxima libertação; botão 🎒 no mapa
+    page.evaluate("showGame()"); wait(200); page.evaluate("vilaDebug.artGive('funda',1);vilaDebug.artGive('espada',1);vilaDebug.artGive('golias',1)"); wait(100)
+    assert int(page.evaluate("$('bagN').textContent")) >= 3 and not page.evaluate("$('bagN').hidden")
+    page.evaluate('renderArts()'); assert page.locator('#artBag button', has_text='Usar').count() >= 3
+    nf = page.evaluate('vilaDebug.arts()')['bag'].get('funda', 0); page.evaluate("artUse('funda')"); assert page.evaluate('vilaDebug.arts()')['fx'].get('funda') == 1 and page.evaluate('vilaDebug.arts()')['bag'].get('funda', 0) == nf - 1
+    page.evaluate("showGame()"); page.evaluate('startQuizDay()'); wait(300); assert page.locator('#options button.gone').count() == 2 and not page.evaluate('vilaDebug.arts()')['fx'].get('funda')
+    page.evaluate("$('quiz').close()"); page.evaluate("artUse('espada');artUse('golias')"); assert page.evaluate('vilaDebug.arts()')['fx'].get('lib') == 3
+    page.evaluate("(()=>{const d={area:active().found[0],x:pl.x,y:pl.y};openLib(d)})()"); wait(300); assert page.evaluate('LIB.left') == page.evaluate('libChances()') + 3 and not page.evaluate('vilaDebug.arts()')['fx'].get('lib')
+    page.evaluate("$('quiz').close()")
     click('#recapBtn'); click('#forward'); assert 'reuni' in text('#headline'); click('#recap .close')
     click('#full'); assert page.evaluate("document.getElementById('game').classList.contains('full')"); click('#full')
     for width in [320, 390, 768, 1280]:

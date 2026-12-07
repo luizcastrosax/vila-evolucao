@@ -523,8 +523,34 @@ with sync_playwright() as pw:
     with page.expect_download() as dl: click('#aCsv')
     assert dl.value.suggested_filename.startswith('pessoas-')
     login('marcos@exemplo.com'); wait(300)
+    # Relíquias raras na loja
+    assert page.locator('#shopList figure.relic').count() == 8
+    page.evaluate('vilaDebug.addXp(4000)'); wait(300); f0 = page.evaluate('vilaDebug.fare10()')
+    page.locator('#shopList figure.relic', has_text='Chave de Davi').locator('button').click(); wait(300)
+    assert page.evaluate("hasRelic('chave')") and page.evaluate('vilaDebug.fare10()') < f0
+    c1 = page.evaluate('coinsOf(active())'); page.evaluate("vilaDebug.relic('botija')"); page.evaluate('vilaDebug.addXp(800)'); assert page.evaluate('coinsOf(active())') - c1 == 400 + 100
+    # Opressão nos bairros: 3 acertos para libertar; sem chances, perde o bairro e reconquista
+    page.evaluate("for(const a of areas.filter(a=>a.city==='Maceió').slice(0,10))if(!active().found.includes(a.name))active().found.push(a.name)")
+    ds = page.evaluate('vilaDebug.demons(true)'); assert len(ds) >= 1, ds
+    prot = page.evaluate('[...protectedAreas()]'); assert not set(ds) & set(prot), (ds, prot)
+    area = page.evaluate('vilaDebug.goDemon()'); wait(500); assert 'Libertar' in text('#act'), text('#act')
+    act(); wait(300); assert 'libertação' in text('#quizKind').lower()
+    for k in range(3):
+        page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).first.click(); wait(150)
+        if k < 2: click('#next'); wait(150)
+    assert 'Liberto' in text('#feedback') and area in page.evaluate('active().found'); click('#next'); wait(200)
+    page.evaluate("active().libs[today()]={}; for(const a of areas.filter(a=>a.city==='Maceió').slice(10,16))if(!active().found.includes(a.name))active().found.push(a.name); vilaDebug.demons(true)")
+    area = page.evaluate('vilaDebug.goDemon()'); wait(400); act(); wait(300)
+    for k in range(8):
+        right = page.evaluate('vilaDebug.answer()'); page.locator('#options button').filter(has_not_text=right).first.click(); wait(150)
+        if 'perdeu' in text('#feedback'): break
+        click('#next'); wait(150)
+    assert 'perdeu' in text('#feedback') and area not in page.evaluate('active().found'), (area, text('#feedback'))
+    click('#next'); wait(500); assert 'desafio do bairro' in text('#quizKind').lower()
+    page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).first.click(); wait(300)
+    assert area in page.evaluate('active().found'); click('#next'); wait(200); page.evaluate('vilaDebug.demons(false)')
     # Missões com dica: tocar abre a explicação e a seta leva ao lugar
-    keys = ['discover','seed','invite','visit','mark','walk','read','qday','books','whoami','school','church','xmas','conq','quiz','miss','landmark','bib','chest','cell','cuidar','streak']
+    keys = ['libertar','discover','seed','invite','visit','mark','walk','read','qday','books','whoami','school','church','xmas','conq','quiz','miss','landmark','bib','chest','cell','cuidar','streak']
     bad = page.evaluate("ks=>ks.filter(k=>{try{const h=missionHelp(k);return !h.text||h.text.length<10}catch(e){return true}})", keys); assert not bad, bad
     page.locator('#daily li.tap').first.click(); wait(200); assert page.locator('#placeDlg[open]').count() and len(text('#placeText')) > 15
     page.locator('#placeActs button').last.click(); wait(200)
@@ -540,6 +566,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: missões com dica e seta, administrativo de pessoas (cadastro com telefone e LGPD, chamada, culto, acompanhamento, painel, CSV), curva de XP crescente + provas de promoção + cronômetro/combo + missões da semana, desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: relíquias raras + opressão nos bairros (libertação, perda e reconquista), missões com dica e seta, administrativo de pessoas (cadastro com telefone e LGPD, chamada, culto, acompanhamento, painel, CSV), curva de XP crescente + provas de promoção + cronômetro/combo + missões da semana, desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

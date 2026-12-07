@@ -418,3 +418,7 @@ create policy vila_live_read on realtime.messages for select to authenticated
 drop policy if exists vila_live_send on realtime.messages;
 create policy vila_live_send on realtime.messages for insert to authenticated
   with check (realtime.topic() = 'vila-mapa' and public.is_member());
+
+-- v10: sexo do avatar (m = masculino, f = feminino)
+alter table public.profiles add column if not exists sex text check (sex in ('m','f'));
+grant update (name, skin, hair, coat, gear, sex) on public.profiles to authenticated;

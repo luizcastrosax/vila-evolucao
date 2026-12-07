@@ -837,6 +837,15 @@ with sync_playwright() as pw:
     page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); wait(200); click('#next'); wait(300)
     assert page.evaluate('GTA.m.steps[GTA.i].to') == 'church'; page.evaluate("teleport(CHURCH.x,CHURCH.y+12)"); wait(700); assert page.evaluate('GTA.m') is None
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    # Missões novas: escoltar (a ovelha perdida) e permanecer em oração (vigília) + rodízio diário
+    assert page.evaluate('STORY.length') >= 18 and len(page.evaluate('storyToday(active()).map(m=>m.id)')) == 5
+    page.evaluate("active().story={};gtaStart(STORY.find(m=>m.id==='ovelha'))"); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)
+    page.evaluate("teleport(GTA.pts.A.x,GTA.pts.A.y)"); wait(600); assert page.evaluate('GTA.m.steps[GTA.i].t') == 'follow' and page.evaluate('GTA.run.follow')
+    page.evaluate("teleport(GTA.pts.B.x,GTA.pts.B.y);GTA.run.x=pl.x+5;GTA.run.y=pl.y"); wait(700); assert page.evaluate('GTA.m') is None and 'cumprida' in text('#placeKind').lower()
+    page.evaluate("$('placeDlg').close();gtaStart(STORY.find(m=>m.id==='vigilia'))"); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)
+    page.evaluate("teleport(GTA.pts.A.x,GTA.pts.A.y)"); wait(600); assert page.evaluate('GTA.m.steps[GTA.i].t') == 'stay'
+    page.evaluate("GTA.stayAcc=29.8"); wait(700); assert page.evaluate('GTA.m.steps[GTA.i].to') == 'church'
+    page.evaluate("gtaEnd(false,'teste');$('placeDlg').close()")
     # Estrelas e sombras que perseguem; refúgio na igreja
     page.evaluate("(()=>{vilaDebug.gta(true);const a=areas.filter(a=>isLand(a.anchor.x,a.anchor.y)&&dist(a.anchor,CHURCH)>500&&!houseList.some(h=>dist(h,a.anchor)<80))[0];teleport(a.anchor.x,a.anchor.y);GTA.heat=4;GTA.heatAt=performance.now();SH_NEXT=0})()"); wait(1800)
     assert '★★★★' in page.evaluate("$('starsHud').textContent") and page.evaluate('SHADOWS.length') >= 1, (page.evaluate("$('starsHud').textContent"), page.evaluate('SHADOWS.length'), page.evaluate("[modal(),document.body.classList.contains('menu'),SH_LOCK,dist({x:CHURCH.x,y:CHURCH.y+10},pl),houseList.some(h=>dist(h,pl)<30),pl.x,pl.y,isLand(pl.x,pl.y),SH_NEXT-performance.now(),[...document.querySelectorAll('dialog[open]')].map(d=>d.id)]"))

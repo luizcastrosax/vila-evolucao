@@ -16,6 +16,7 @@ for name in ('index.html', 'vila-offline.html'):
     (dist / name).write_text(html, encoding='utf-8')
 import shutil
 shutil.copyfile(src / 'supabase.js', dist / 'supabase.js')
+shutil.copytree(src / 'biblia', dist / 'biblia', dirs_exist_ok=True)
 cfg = dist / 'config.js'
 if not cfg.exists():  # nunca sobrescreve as chaves já preenchidas
     cfg.write_text((src / 'config.example.js').read_text(encoding='utf-8'), encoding='utf-8')

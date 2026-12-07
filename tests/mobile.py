@@ -419,6 +419,16 @@ with sync_playwright() as pw:
     page.evaluate('vilaDebug.toPilar()'); wait(500)
     assert page.evaluate('vilaDebug.target()').startswith('⛴ Balsa para Maceió'), page.evaluate('vilaDebug.target()')
     assert 'balsa' in text('#missionPill').lower() or 'Destino' in text('#missionPill'), text('#missionPill')
+    # Bíblia: leitor, referência, plano de leitura e atalho para o app da Bíblia
+    page.evaluate("openReader('JHN',3,16)"); page.wait_for_timeout(900)
+    assert 'Porque Deus amou o mundo' in text('#bibText') and 'bible.com/bible/129/JHN.3.NVI' in page.get_attribute('#bibOpen', 'href')
+    assert page.evaluate("JSON.stringify(parseRef('Confira em 1 Samuel 17.40'))") == '{"b":"1SA","c":17,"v":40}'
+    assert page.evaluate("parseRef('Salmo 23.1').b") == 'PSA' and page.evaluate("parseRef('Atos 2.42').b") == 'ACT'
+    xb = st()['xp']; page.locator('#planBox .plans button', has_text='Começar').first.click(); page.wait_for_timeout(500)
+    assert 'Leitura de hoje: Mateus 1' in text('#planBox'), text('#planBox')
+    page.locator('#planBox button', has_text='Concluí a leitura').click(); page.wait_for_timeout(500)
+    assert st()['xp'] == xb + 10 and 'dia 2 de 30' in text('#planBox').lower(), (st()['xp'] - xb, text('#planBox'))
+    page.evaluate('renderVotd()'); page.wait_for_timeout(600); assert '“' in text('#votd') and 'Bíblia Livre' in text('#bibCredit')
     # Uber pela barra e saldo insuficiente
     page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
     click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
@@ -438,13 +448,14 @@ with sync_playwright() as pw:
 
     assert page.locator('#iconPanel').is_visible() and 'Adicionar à Tela de Início' in text('#iconPanel')
     # Leitura, retrospectiva, tela cheia e layout
-    click('#readToday'); assert page.locator('#readToday').is_disabled()
+    if not page.locator('#readToday').is_disabled(): click('#readToday')
+    assert page.locator('#readToday').is_disabled()
     click('#recapBtn'); click('#forward'); assert 'reuni' in text('#headline'); click('#recap .close')
     click('#full'); assert page.evaluate("document.getElementById('game').classList.contains('full')"); click('#full')
     for width in [320, 390, 768, 1280]:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

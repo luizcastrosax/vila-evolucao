@@ -1,6 +1,6 @@
-const hashes={"vila-offline.html": "5df803bd24b60975aa13cb61ebc1b254c864c33873133f83067e220cdba3039d", "vila-192.png": "d36bac739aea2da1d3892c7108dcde502e227199f4e3ba77e063518d786d7f0f", "vila-512.png": "9c41f3fa576745a3fc4cea88a0be669413615dbb0d1d73ed9e3a1e0a6415c6c4", "app.webmanifest": "a69e4190be9b7cb87cd590a391273dcd8bf97c1e91185582ee4f92d301442e91", "supabase.js": "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce"};
+const hashes={"vila-offline.html": "f29fc17f647f17edc93cc2090fa710fffaa9403fe116e124dee558a1b707ac35", "vila-192.png": "d36bac739aea2da1d3892c7108dcde502e227199f4e3ba77e063518d786d7f0f", "vila-512.png": "9c41f3fa576745a3fc4cea88a0be669413615dbb0d1d73ed9e3a1e0a6415c6c4", "app.webmanifest": "a69e4190be9b7cb87cd590a391273dcd8bf97c1e91185582ee4f92d301442e91", "supabase.js": "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce"};
 const base=self.registration.scope;
-const cacheName='vila-shell-'+"12522e83c178ea72";
+const cacheName='vila-shell-'+"71c8faeb8e01a07d";
 const assetURLs=new Map(Object.entries(hashes).map(([file,hash])=>[new URL(file,base).href,hash]));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);

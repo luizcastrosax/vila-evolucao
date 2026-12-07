@@ -145,7 +145,7 @@ with sync_playwright() as pw:
             page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click()
             assert 'Correto' in text('#feedback')
         click('#next')
-    gain = int(re.search(r'\+(12|16|20|24) XP', text('#feedback')).group(1))
+    gain = int(re.search(r'\+(\d+) XP', text('#feedback')).group(1)); assert gain >= 12 and 'combo' in text('#feedback'), text('#feedback')
     assert 'acertou 4 de 5' in text('#question')
     click('#next'); wait()
     assert st()['xp'] == xp0 + gain
@@ -219,7 +219,7 @@ with sync_playwright() as pw:
     page.locator('#placeActs').get_by_role('button', name='Usar agora').click(); wait(500)
     assert page.evaluate('vilaDebug.gear()').get('off') == 'fishcoin'
     # Itens por nível
-    page.evaluate('vilaDebug.addXp(400)'); wait(300)
+    page.evaluate('vilaDebug.addXp(vilaDebug.xpAt(10))'); wait(300)
     owned = page.evaluate('vilaDebug.owned()')
     assert 'sandals' in owned and 'joseph' in owned and 'gideon' in owned, owned
     # Baú no avatar: equipar e guardar
@@ -380,8 +380,8 @@ with sync_playwright() as pw:
         stages.add(text('#quizKind').split('·')[1].strip() if '·' in text('#quizKind') else '')
         ans = page.evaluate('vilaDebug.answer()'); opts = page.locator('#options button').all_inner_texts(); assert ans in opts, (ans, opts, text('#quizKind'))
         page.locator('#options button', has_text=ans).first.click(); wait(150); page.evaluate("document.getElementById('next').click()"); wait(200)
-    assert 'acertou 5 de 5' in text('#question') and '+20 XP' in text('#feedback'), text('#feedback')
-    click('#next'); wait(); assert st()['xp'] == xv + 20 and 'Escala do Êxito 5/5' in text('#schoolStatus')
+    assert 'acertou 5 de 5' in text('#question') and '+40 XP (com combo)' in text('#feedback'), text('#feedback')
+    click('#next'); wait(); assert st()['xp'] in (xv + 40, xv + 70) and 'Escala do Êxito 5/5' in text('#schoolStatus')
     # Alvo e missão no mapa: missão do dia e depois volta para a igreja
     m = page.evaluate('vilaDebug.mission()'); assert m and page.evaluate('vilaDebug.target()') == m and 'Missão' in text('#missionPill')
     xm = st()['xp']; page.evaluate('vilaDebug.goMission()'); wait(600)
@@ -437,7 +437,7 @@ with sync_playwright() as pw:
     # Trilha de desbloqueios: um poder a cada 10 níveis
     assert 'Nível 10 · Gestos' in text('#unlockBox') and 'Nível 120 · Coroa da Vida' in text('#unlockBox')
     f0 = page.evaluate('vilaDebug.fare10()'); lv = page.evaluate('levelOf(active())')
-    page.evaluate(f'vilaDebug.addXp({(120-lv)*50+60})'); wait(700)
+    page.evaluate('vilaDebug.addXp(vilaDebug.xpAt(120)-xpOf(active())+60)'); wait(700)
     for k in ['emote','lantern','sheep','bike','discount','carona','house','boat','challenge','car','mentor','aura']: assert page.evaluate(f"vilaDebug.has('{k}')"), k
     assert page.evaluate('vilaDebug.fare10()') < f0 and page.locator('#mountBtn').is_visible() and page.locator('#emoteBtn').is_visible()
     click('#mountBtn'); assert page.evaluate('vilaDebug.mount()') == 'bike'; click('#mountBtn'); assert page.evaluate('vilaDebug.mount()') == 'car'; click('#mountBtn')
@@ -461,6 +461,20 @@ with sync_playwright() as pw:
     assert 'conquistado' in text('#feedback') and nf2 in page.evaluate('active().found'); click('#next'); wait(200)
     assert page.evaluate("vilaDebug.profile('Levada')") == 'periferia' and page.evaluate("vilaDebug.profile('Ponta Verde')") == 'orla' and page.evaluate("vilaDebug.profile('Pinheiro')") == 'atingidos'
     page.evaluate('vilaDebug.setAuto(true)')
+    # Progressão: curva crescente, prova de promoção a cada 10 níveis, cronômetro, combo e missões da semana
+    assert page.evaluate('[vilaDebug.xpAt(2),vilaDebug.xpAt(3),vilaDebug.xpAt(4)]') == [48, 104, 168]
+    assert page.evaluate('levelOf(active())') == 120
+    page.evaluate('vilaDebug.setGates(true)'); wait(300)
+    li = page.evaluate('vilaDebug.lvInfo()'); assert li['lv'] == 9 and li['gate'] == 10, li
+    assert 'Prova do nível 10' in page.evaluate("document.getElementById('gateTitle').textContent")
+    page.evaluate('vilaDebug.openGate()'); wait(300); assert 'prova do nível 10' in text('#quizKind').lower() and page.locator('#extra .qtime').count() == 1, (text('#quizKind'), page.locator('#extra .qtime').count(), text('#toasts'))
+    for k in range(5):
+        page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).first.click(); wait(150)
+        if k == 1: assert 'Combo x2' in text('#feedback'), text('#feedback')
+        click('#next'); wait(150)
+    assert 'Aprovado' in text('#feedback') and page.evaluate('vilaDebug.lvInfo()')['gate'] == 20; click('#next'); wait(200)
+    page.evaluate('vilaDebug.setGates(false)'); wait(200); assert page.evaluate('levelOf(active())') == 120
+    assert len(page.evaluate('vilaDebug.weekly()')) == 3 and page.locator('#weekList li').count() == 3
     # Uber pela barra e saldo insuficiente
     page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
     click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
@@ -488,6 +502,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: curva de XP crescente + provas de promoção + cronômetro/combo + missões da semana, desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

@@ -651,11 +651,22 @@ with sync_playwright() as pw:
     assert page.evaluate("(()=>{const b=Array(64).fill(0);b[7*8+0]=1;b[6*8+1]=-1;b[4*8+3]=-1;b[7*8+4]=1;b[6*8+5]=-1;const m=damaSeqs(b,1);return m.length===1&&m[0].length===2&&m[0][0].from===56})()")
     x0 = st()['xp']; click('#damaQuit'); wait(200); assert st()['xp'] >= x0 + 5 and not page.locator('#damaDlg[open]').count(); page.evaluate('vilaDebug.duo(false)')
     # Dominó: simulação completa de todos os modos (motor) e partida em rede com líder simulado
-    sim = page.evaluate('''(()=>{const out={};for(const [k,m] of Object.entries(DOM_MODES))for(const size of (m.mode==='trad'?[6,7]:[3])){const ps=[...Array(m.n).keys()].map(i=>'p'+i),G=domNew({mode:m.mode,teams:m.teams,size,players:ps,names:Object.fromEntries(ps.map(p=>[p,p]))});domDeal(G);let it=0;while(G.phase!=='end'&&it++<20000){if(G.phase==='round'){domDeal(G);continue}domAuto(G);if(G.phase!=='play')continue;const s=G.turn,t=G.hands[s].find(x=>domFits(G,x));domPlay(G,s,t,Math.random()<.5?'L':'R')}out[k+size]={end:G.phase==='end',scores:G.scores,pen:G.pen,winner:G.winner,rounds:G.round}}return out})()''')
+    sim = page.evaluate('''(()=>{const out={};for(const [k,m] of Object.entries(DOM_MODES))for(const size of (m.mode==='trad'?[6,7]:[3])){const ps=[...Array(m.n).keys()].map(i=>'p'+i),G=domNew({mode:m.mode,teams:m.teams,size,players:ps,names:Object.fromEntries(ps.map(p=>[p,p]))});domDeal(G);let it=0;while(G.phase!=='end'&&it++<20000){if(G.phase==='round'){domDeal(G);continue}const b0=G.bone.length;domAuto(G);if(G.mode==='trad'&&G.bone.length!==b0)out.drew=1;if(G.phase!=='play')continue;const s=G.turn,t=G.hands[s].find(x=>domFits(G,x));if(!t){if(!domPass(G,s))out.stuck=1;else out.passes=(out.passes||0)+1;continue}domPlay(G,s,t,Math.random()<.5?'L':'R')}out[k+size]={end:G.phase==='end',scores:G.scores,pen:G.pen,winner:G.winner,rounds:G.round}}return out})()''')
+    assert not sim.pop('drew', 0) and not sim.pop('stuck', 0) and sim.pop('passes', 0) > 0, 'passe/puxar'
     for k, r in sim.items():
         assert r['end'] and r['winner'], (k, r)
-        if k.startswith('t4d'): assert max(r['scores']) == 5, r
-        elif k.startswith('t'): assert max(r['scores']) == 3, r
+        if k.startswith('t4d'): assert 5 <= max(r['scores']) <= 8, r
+        elif k.startswith('t'): assert 3 <= max(r['scores']) <= 6, r
+    # Bomba = 2, rajada (bomba nas 2 cabeças) = 4, batida comum = 1; passe só sem jogo; 6/7 pedras não puxa
+    rules = page.evaluate('''(()=>{const mk=()=>{const G=domNew({mode:'trad',teams:false,size:7,players:['a','b'],names:{a:'A',b:'B'}});domDeal(G);G.turn=0;return G};const r={};
+      let G=mk();G.chain=[[3,5]];G.L=3;G.R=5;G.hands[0]=[[5,5]];domPlay(G,0,[5,5],'R');r.bomba=G.scores[0];
+      G=mk();G.chain=[[5,1],[1,5]];G.L=5;G.R=5;G.hands[0]=[[5,5]];domPlay(G,0,[5,5],'R');r.rajada=G.scores[0];
+      G=mk();G.chain=[[3,5]];G.L=3;G.R=5;G.hands[0]=[[5,2]];domPlay(G,0,[5,2],'R');r.comum=G.scores[0];
+      G=mk();G.chain=[[3,5]];G.L=3;G.R=5;G.hands[0]=[[1,2],[0,0]];G.hands[1]=[[3,1]];const n=G.bone.length;domAuto(G);r.puxou=G.bone.length!==n;r.must=domView(G,0).mustPass;r.passou=domPass(G,0);r.vez=G.turn;
+      G=mk();G.chain=[[3,5]];G.L=3;G.R=5;G.hands[0]=[[3,1]];r.semPasse=domPass(G,0);
+      G=mk();G.chain=[[3,5]];G.L=3;G.R=5;G.hands[0]=[[1,2]];G.hands[1]=[[6,6]];domPass(G,0);domPass(G,1);r.fechado=G.scores;
+      return r})()''')
+    assert rules == {'bomba': 2, 'rajada': 4, 'comum': 1, 'puxou': False, 'must': True, 'passou': True, 'vez': 1, 'semPasse': False, 'fechado': [1, 0]}, rules
     page.evaluate('vilaDebug.duo(true)'); page.evaluate("LIVE.others.forEach(o=>{if(o.online)o.has=true})")
     bot = page.evaluate("[...LIVE.others.values()].find(o=>o.online).id"); page.evaluate(f"openDominoLobby('{bot}')"); wait(200)
     page.locator('#placeBody select').first.select_option('t2'); page.locator('#placeActs button', has_text='Convidar').click(); wait(1500)
@@ -665,10 +676,25 @@ with sync_playwright() as pw:
         v = page.evaluate('vilaDebug.dom()')
         if not v or v['phase'] != 'play' or sum(v['scores']) > 0: break
         if v['turn'] == v['seat']:
-            page.evaluate("(()=>{const v=vilaDebug.dom(),t=v.hand.find(x=>v.L==null||x[0]===v.L||x[1]===v.L||x[0]===v.R||x[1]===v.R);if(t)domSend(t,null)})()")
+            if v.get('mustPass'):
+                assert page.locator('#domPass').is_visible(); click('#domPass'); passed = True
+            else:
+                assert not page.locator('#domPass').is_visible()
+                page.evaluate("(()=>{const v=vilaDebug.dom(),t=v.hand.find(x=>v.L==null||x[0]===v.L||x[1]===v.L||x[0]===v.R||x[1]===v.R);if(t)domSend(t,null)})()")
         wait(1100)
     v = page.evaluate('vilaDebug.dom()'); assert v and (sum(v['scores']) > 0 or v['phase'] != 'play' or len(v['chain']) >= 4), v
-    click('#domQuit'); wait(200); assert not page.locator('#domDlg[open]').count(); page.evaluate('vilaDebug.duo(false)')
+    # Reconexão: quem cai tem um tempo para voltar; a partida é retomada; só cancela depois do prazo
+    assert page.evaluate('vilaDebug.matchSaved()')['kind'] == 'dom'
+    page.evaluate("vilaDebug.dom().phase==='round'&&0"); page.evaluate('vilaDebug.grace(4000)')
+    page.evaluate(f"vilaDebug.offline('{bot}',1)"); wait(1500)
+    assert 'caiu da conexão' in page.inner_text('#domMsg') and page.locator('#domDlg[open]').count(), page.inner_text('#domMsg')
+    page.evaluate(f"vilaDebug.offline('{bot}',0)"); wait(1300)
+    assert 'caiu' not in page.inner_text('#domMsg') and page.evaluate('!!DOMI')
+    page.evaluate("DOMI=null;$('domDlg').close()"); page.evaluate('matchResume()'); wait(500)
+    assert page.locator('#domDlg[open]').count() and page.evaluate('!!(DOMI&&DOMI.G)'), 'retomou a partida'
+    page.evaluate(f"vilaDebug.offline('{bot}',1)"); wait(5600)
+    assert not page.locator('#domDlg[open]').count() and page.evaluate('DOMI===null') and page.evaluate('vilaDebug.matchSaved()') is None
+    page.evaluate(f"vilaDebug.offline('{bot}',0)"); page.evaluate('vilaDebug.grace(120000)'); page.evaluate('vilaDebug.duo(false)')
     # Missões com dica: tocar abre a explicação e a seta leva ao lugar
     keys = ['libertar','discover','seed','invite','visit','mark','walk','read','qday','books','whoami','school','church','xmas','conq','quiz','miss','landmark','bib','chest','cell','cuidar','streak']
     bad = page.evaluate("ks=>ks.filter(k=>{try{const h=missionHelp(k);return !h.text||h.text.length<10}catch(e){return true}})", keys); assert not bad, bad
@@ -686,6 +712,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: dominó (tradicional 2/4/duplas 6-7 pedras e burrinho 3/5), comunhão com dama, ação social em grupo + abertura direto no mapa, libertação em dupla (anfitrião e convidado) + balões de fala, manutenção semanal dos bairros + prêmio por plano de leitura, TAC/TAL/Clínica/Dinâmicas no Instituto + aniversariantes com estrela, relíquias por nível + veículos estacionáveis com gasolina + opressão que se espalha, desafio de bairro em 2 etapas + perguntas sem repetição + banco ampliado, relíquias raras + opressão nos bairros (libertação, perda e reconquista), missões com dica e seta, administrativo de pessoas (cadastro com telefone e LGPD, chamada, culto, acompanhamento, painel, CSV), curva de XP crescente + provas de promoção + cronômetro/combo + missões da semana, desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: reconexão com prazo de 2 min (dominó e dama) + dominó (passe avisado, sem puxar no 6/7, bomba 2 e rajada 4) + dominó (tradicional 2/4/duplas 6-7 pedras e burrinho 3/5), comunhão com dama, ação social em grupo + abertura direto no mapa, libertação em dupla (anfitrião e convidado) + balões de fala, manutenção semanal dos bairros + prêmio por plano de leitura, TAC/TAL/Clínica/Dinâmicas no Instituto + aniversariantes com estrela, relíquias por nível + veículos estacionáveis com gasolina + opressão que se espalha, desafio de bairro em 2 etapas + perguntas sem repetição + banco ampliado, relíquias raras + opressão nos bairros (libertação, perda e reconquista), missões com dica e seta, administrativo de pessoas (cadastro com telefone e LGPD, chamada, culto, acompanhamento, painel, CSV), curva de XP crescente + provas de promoção + cronômetro/combo + missões da semana, desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

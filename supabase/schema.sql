@@ -422,3 +422,61 @@ create policy vila_live_send on realtime.messages for insert to authenticated
 -- v10: sexo do avatar (m = masculino, f = feminino)
 alter table public.profiles add column if not exists sex text check (sex in ('m','f'));
 grant update (name, skin, hair, coat, gear, sex) on public.profiles to authenticated;
+
+-- v11: nível público, desafios criados por líderes e mentoria (desbloqueios por nível)
+alter table public.profiles add column if not exists level smallint not null default 1 check (level between 1 and 999);
+grant update (name, skin, hair, coat, gear, sex, level) on public.profiles to authenticated;
+create table if not exists public.challenges (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  question text not null check (char_length(question) between 8 and 200),
+  options text[] not null check (array_length(options,1) between 2 and 4),
+  answer smallint not null check (answer between 0 and 3),
+  ref text check (char_length(ref) <= 60),
+  x real not null, y real not null,
+  created_at timestamptz not null default now()
+);
+alter table public.challenges enable row level security;
+drop policy if exists challenges_read on public.challenges;
+create policy challenges_read on public.challenges for select to authenticated using (public.is_member());
+drop policy if exists challenges_add on public.challenges;
+create policy challenges_add on public.challenges for insert to authenticated with check (author_id = auth.uid() and public.is_member());
+drop policy if exists challenges_del on public.challenges;
+create policy challenges_del on public.challenges for delete to authenticated using (author_id = auth.uid() or public.is_admin());
+revoke all on public.challenges from anon;
+grant select, insert, delete on public.challenges to authenticated;
+create table if not exists public.challenge_answers (
+  challenge_id uuid not null references public.challenges on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  correct boolean not null,
+  created_at timestamptz not null default now(),
+  primary key (challenge_id, user_id)
+);
+alter table public.challenge_answers enable row level security;
+drop policy if exists canswers_read on public.challenge_answers;
+create policy canswers_read on public.challenge_answers for select to authenticated using (public.is_member());
+drop policy if exists canswers_add on public.challenge_answers;
+create policy canswers_add on public.challenge_answers for insert to authenticated with check (
+  user_id = auth.uid() and public.is_member()
+  and not exists (select 1 from public.challenges c where c.id = challenge_id and c.author_id = auth.uid()));
+revoke all on public.challenge_answers from anon;
+grant select, insert on public.challenge_answers to authenticated;
+create table if not exists public.mentorships (
+  mentee_id uuid primary key references public.profiles on delete cascade,
+  mentor_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  base_level smallint not null default 1 check (base_level between 1 and 999),
+  created_at timestamptz not null default now(),
+  check (mentee_id <> mentor_id)
+);
+alter table public.mentorships enable row level security;
+drop policy if exists mentor_read on public.mentorships;
+create policy mentor_read on public.mentorships for select to authenticated using (public.is_member());
+drop policy if exists mentor_add on public.mentorships;
+create policy mentor_add on public.mentorships for insert to authenticated with check (
+  mentor_id = auth.uid() and public.is_member()
+  and (select level from public.profiles where id = auth.uid()) >= 110
+  and (select count(*) from public.mentorships m where m.mentor_id = auth.uid()) < 3);
+drop policy if exists mentor_del on public.mentorships;
+create policy mentor_del on public.mentorships for delete to authenticated using (mentor_id = auth.uid() or public.is_admin());
+revoke all on public.mentorships from anon;
+grant select, insert, delete on public.mentorships to authenticated;

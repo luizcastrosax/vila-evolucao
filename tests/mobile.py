@@ -434,6 +434,18 @@ with sync_playwright() as pw:
     assert page.evaluate('ME.sex') == 'f' and not page.locator('#profile[open]').count()
     click('#profileBtn'); wait(300); assert page.is_checked('input[name=sex][value=f]'); page.check('input[name=sex][value=m]'); click('#pf .act button:last-child'); wait(400)
     assert page.evaluate('ME.sex') == 'm'
+    # Trilha de desbloqueios: um poder a cada 10 níveis
+    assert 'Nível 10 · Gestos' in text('#unlockBox') and 'Nível 120 · Coroa da Vida' in text('#unlockBox')
+    f0 = page.evaluate('vilaDebug.fare10()'); lv = page.evaluate('levelOf(active())')
+    page.evaluate(f'vilaDebug.addXp({(120-lv)*50+60})'); wait(700)
+    for k in ['emote','lantern','sheep','bike','discount','carona','house','boat','challenge','car','mentor','aura']: assert page.evaluate(f"vilaDebug.has('{k}')"), k
+    assert page.evaluate('vilaDebug.fare10()') < f0 and page.locator('#mountBtn').is_visible() and page.locator('#emoteBtn').is_visible()
+    click('#mountBtn'); assert page.evaluate('vilaDebug.mount()') == 'bike'; click('#mountBtn'); assert page.evaluate('vilaDebug.mount()') == 'car'; click('#mountBtn')
+    assert 'spiritsword' in page.evaluate('vilaDebug.owned()') and 'lifecrown' in page.evaluate('vilaDebug.owned()')
+    click('#chalBtn'); wait(200); page.fill('#placeBody textarea', 'Quem foi o pai de João Batista?'); ins = page.locator('#placeBody input')
+    ins.nth(0).fill('Zacarias'); ins.nth(1).fill('Simeão'); ins.nth(4).fill('Lucas 1.13'); page.locator('#placeActs button', has_text='Colocar no mapa').click(); wait(600)
+    assert page.evaluate('N.challenges.length') == 1 and page.evaluate("N.challenges[0].options.length") == 2
+    click('#emoteBtn'); wait(200); page.locator('#placeBody .emotes button').first.click(); wait(200); assert page.evaluate('!!MY_EMOTE')
     # Uber pela barra e saldo insuficiente
     page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
     click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
@@ -461,6 +473,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

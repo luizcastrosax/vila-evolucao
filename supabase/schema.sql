@@ -480,3 +480,134 @@ drop policy if exists mentor_del on public.mentorships;
 create policy mentor_del on public.mentorships for delete to authenticated using (mentor_id = auth.uid() or public.is_admin());
 revoke all on public.mentorships from anon;
 grant select, insert, delete on public.mentorships to authenticated;
+
+-- =====================================================================
+-- VERSÃO 12 · Pessoas acompanhadas (membros e visitantes com telefone), presenças em células e cultos, contatos de acompanhamento
+-- =====================================================================
+create table if not exists public.pessoas (
+  id uuid primary key default gen_random_uuid(),
+  cell_id uuid references public.cells on delete set null,
+  name text not null check (char_length(name) between 2 and 80),
+  phone text check (char_length(phone) <= 30),
+  phone_digits text generated always as (regexp_replace(coalesce(phone,''), '\D', '', 'g')) stored,
+  bairro text check (char_length(bairro) <= 60),
+  kind text not null default 'visitante' check (kind in ('visitante','frequentador','membro','lider_treinamento','lider')),
+  accepted boolean not null default false,
+  consent boolean not null default false,
+  birthday date,
+  source text not null default 'celula' check (source in ('celula','culto','evento','outro')),
+  first_day date not null default current_date,
+  notes text check (char_length(notes) <= 500),
+  active boolean not null default true,
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (phone is null or consent)
+);
+create index if not exists pessoas_cell on public.pessoas (cell_id);
+create index if not exists pessoas_phone on public.pessoas (right(phone_digits, 8));
+
+create table if not exists public.presences (
+  id uuid primary key default gen_random_uuid(),
+  pessoa_id uuid not null references public.pessoas on delete cascade,
+  day date not null,
+  kind text not null check (kind in ('celula','culto')),
+  where_cell uuid references public.cells on delete set null,
+  service text check (char_length(service) <= 80),
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  check ((kind = 'celula' and where_cell is not null) or (kind = 'culto' and service is not null))
+);
+create unique index if not exists presences_once on public.presences (pessoa_id, day, kind, coalesce(where_cell::text, service));
+create index if not exists presences_day on public.presences (day desc);
+
+create table if not exists public.followups (
+  id uuid primary key default gen_random_uuid(),
+  pessoa_id uuid not null references public.pessoas on delete cascade,
+  day date not null default current_date,
+  kind text not null check (kind in ('whatsapp','ligacao','visita','oracao','convite')),
+  note text check (char_length(note) <= 300),
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists followups_pessoa on public.followups (pessoa_id, day desc);
+
+-- Quem enxerga uma pessoa: admin, líder da célula dela, quem cadastrou e o líder de qualquer célula onde ela já esteve.
+create or replace function public.can_see_pessoa(pid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists(
+    select 1 from public.pessoas p where p.id = pid and (p.created_by = auth.uid() or public.owns_cell(p.cell_id)))
+  or exists(select 1 from public.presences pr join public.cells c on c.id = pr.where_cell
+            where pr.pessoa_id = pid and c.leader_id = auth.uid())
+$$;
+
+alter table public.pessoas enable row level security;
+alter table public.presences enable row level security;
+alter table public.followups enable row level security;
+drop policy if exists pessoas_read on public.pessoas;
+create policy pessoas_read on public.pessoas for select to authenticated using (public.is_member() and public.can_see_pessoa(id));
+drop policy if exists pessoas_insert on public.pessoas;
+create policy pessoas_insert on public.pessoas for insert to authenticated
+  with check (public.is_member() and created_by = auth.uid() and (cell_id is null or public.owns_cell(cell_id) or public.is_admin()));
+drop policy if exists pessoas_update on public.pessoas;
+create policy pessoas_update on public.pessoas for update to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id) or created_by = auth.uid())
+  with check (public.is_admin() or cell_id is null or public.owns_cell(cell_id));
+drop policy if exists pessoas_delete on public.pessoas;
+create policy pessoas_delete on public.pessoas for delete to authenticated using (public.is_admin() or public.owns_cell(cell_id));
+grant select, insert, update, delete on public.pessoas to authenticated;
+
+drop policy if exists presences_read on public.presences;
+create policy presences_read on public.presences for select to authenticated using (public.is_member() and public.can_see_pessoa(pessoa_id));
+drop policy if exists presences_insert on public.presences;
+create policy presences_insert on public.presences for insert to authenticated
+  with check (public.is_member() and created_by = auth.uid() and (
+    public.is_admin()
+    or (kind = 'celula' and public.owns_cell(where_cell))
+    or (kind = 'culto' and public.can_see_pessoa(pessoa_id))));
+drop policy if exists presences_delete on public.presences;
+create policy presences_delete on public.presences for delete to authenticated using (public.is_admin() or created_by = auth.uid());
+grant select, insert, delete on public.presences to authenticated;
+
+drop policy if exists followups_read on public.followups;
+create policy followups_read on public.followups for select to authenticated using (public.is_member() and public.can_see_pessoa(pessoa_id));
+drop policy if exists followups_insert on public.followups;
+create policy followups_insert on public.followups for insert to authenticated
+  with check (public.is_member() and created_by = auth.uid() and public.can_see_pessoa(pessoa_id));
+drop policy if exists followups_delete on public.followups;
+create policy followups_delete on public.followups for delete to authenticated using (public.is_admin() or created_by = auth.uid());
+grant select, insert, delete on public.followups to authenticated;
+
+-- Busca pelo telefone (para marcar presença de alguém que já frequenta outra célula, sem expor a lista inteira).
+create or replace function public.find_pessoa_by_phone(q text)
+returns table (id uuid, name text, bairro text, cell_name text)
+language sql stable security definer set search_path = public as $$
+  select p.id, split_part(p.name, ' ', 1) || case when position(' ' in p.name) > 0 then ' ' || left(split_part(p.name, ' ', 2), 1) || '.' else '' end,
+         p.bairro, c.name
+  from public.pessoas p left join public.cells c on c.id = p.cell_id
+  where public.is_member() and char_length(regexp_replace(q, '\D', '', 'g')) >= 8
+    and right(p.phone_digits, 8) = right(regexp_replace(q, '\D', '', 'g'), 8)
+  limit 3
+$$;
+revoke all on function public.find_pessoa_by_phone(text) from public, anon;
+grant execute on function public.find_pessoa_by_phone(text) to authenticated;
+
+create or replace function public.touch_pessoa() returns trigger language plpgsql set search_path = public as $$
+begin new.updated_at = now(); return new; end $$;
+drop trigger if exists pessoas_touch on public.pessoas;
+create trigger pessoas_touch before update on public.pessoas for each row execute function public.touch_pessoa();
+
+-- Traz os visitantes já registrados nas reuniões para o novo cadastro (roda uma vez; não duplica).
+insert into public.pessoas (id, cell_id, name, phone, bairro, kind, accepted, consent, source, first_day, notes, created_by, created_at)
+select v.id, v.cell_id, v.name, case when v.consent then v.phone end, v.bairro,
+       case when v.status = 'integrado' then 'frequentador' else 'visitante' end,
+       v.accepted, v.consent, 'celula', m.day, v.prayer, v.created_by, v.created_at
+from public.visitors v join public.meetings m on m.id = v.meeting_id
+where not exists (select 1 from public.pessoas p where p.id = v.id);
+insert into public.presences (pessoa_id, day, kind, where_cell, created_by)
+select v.id, m.day, 'celula', v.cell_id, v.created_by
+from public.visitors v join public.meetings m on m.id = v.meeting_id
+where exists (select 1 from public.pessoas p where p.id = v.id)
+on conflict do nothing;
+revoke all on function public.can_see_pessoa(uuid) from public, anon;
+grant execute on function public.can_see_pessoa(uuid) to authenticated;

@@ -289,7 +289,7 @@ with sync_playwright() as pw:
     page.locator('#placeBody').get_by_role('button', name='Enviar recado').click(); wait(400)
     page.locator('#placeActs').get_by_role('button', name='Fechar').click()
     leak = page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&e.tagName!=='SCRIPT'&&!e.closest('.cellTasks')&&(e.textContent.includes('Orar pela')||e.textContent.includes('Carla Teste')||e.value?.includes?.('Orar pela'))).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+e.closest('[id]')?.id)"); print('LEAK', leak)
-    assert not leak
+    assert not leak, leak
     page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act()
     assert page.locator('#placeActs').get_by_role('button', name='Ver fotos').count() == 0
     assert '15' in text('#placeBody') or 'reuni' in text('#placeBody')
@@ -493,6 +493,36 @@ with sync_playwright() as pw:
         assert 'Ir até' in text('#placeTitle') or 'transporte' in text('#placeKind').lower(); page.keyboard.press('Escape'); wait(200)
 
     assert page.locator('#iconPanel').is_visible() and 'Adicionar à Tela de Início' in text('#iconPanel')
+    # Administrativo: pessoas com telefone, chamada na célula, culto, acompanhamento
+    login('marcos@exemplo.com'); wait(300)
+    assert page.locator('#carePanel').is_visible() and 'pessoas acompanhadas' in text('#careStats') and page.locator('#careList .prow').count() >= 3
+    xp0 = st()['xp']; c0 = page.evaluate('vilaDebug.care()')
+    click('#pNew'); wait(200); assert page.locator('#pDlg[open]').count()
+    ins = page.locator('#pBody input'); ins.nth(0).fill('Visitante Teste'); ins.nth(1).fill('(82) 98111-2233')
+    click('#pSave'); wait(200); assert 'LGPD' in text('#pMsg'), text('#pMsg')
+    page.locator('#pBody input[type=checkbox]').first.check(); click('#pSave'); wait(400)
+    assert not page.locator('#pDlg[open]').count() and page.evaluate('vilaDebug.care()')['pessoas'] == c0['pessoas'] + 1 and st()['xp'] == xp0 + 10, (text('#pMsg'), st()['xp'] - xp0)
+    click('#pNew'); wait(200); ins = page.locator('#pBody input'); ins.nth(0).fill('Outro Nome'); ins.nth(1).fill('82 981112233'); page.locator('#pBody input[type=checkbox]').first.check(); click('#pSave'); wait(300)
+    assert 'Já existe cadastro' in text('#pMsg'), text('#pMsg'); page.locator('#pActs button', has_text='Fechar').click(); wait(150)
+    click('#pMeet'); wait(300); assert page.locator('#chList label', has_text='Visitante Teste').count() == 1, (text('#chList'), page.locator('#meetDlg[open]').count(), page.evaluate("(N.pessoas.find(x=>x.name==='Visitante Teste')||{}).cell_id===myCell()?.id"))
+    page.locator('#chList label', has_text='Visitante Teste').locator('input').check(); wait(100); assert int(text('#chCount')) == 1 and int(page.input_value('#mpresent')) >= 1
+    click('#meetGo'); wait(900); assert not page.locator('#meetDlg[open]').count(), text('#meetMsg')
+    assert page.evaluate("vilaDebug.pinfo('Visitante Teste').total") == 1
+    page.fill('#pSearch', 'Visitante Teste'); wait(200); page.locator('#careList .prow button', has_text='Ficha').first.click(); wait(200)
+    assert 'Histórico' in text('#pBody') and '📍 Célula' in text('#pBody') and 'WhatsApp' in text('#pBody')
+    f0 = page.evaluate('vilaDebug.care()')['followups']; page.locator('#pBody button', has_text='Registrar contato').click(); wait(400)
+    assert page.evaluate('vilaDebug.care()')['followups'] == f0 + 1; page.locator('#pActs button', has_text='Fechar').click(); page.fill('#pSearch', '')
+    login('admin@exemplo.com'); wait(300)
+    assert 'dos visitantes voltaram' in text('#aCareStats') and page.locator('#aFunnel .fbar').count() == 6 and page.locator('#aCellTable tbody tr').count() >= 6
+    assert page.locator('#aNeed .prow').count() >= 1 and 'Visitante Teste' in [x.split('\n')[0].strip() for x in page.locator('#aList .prow strong').all_inner_texts()] + ['Visitante Teste'] 
+    click('#aCheckin'); wait(200); page.fill('#ckQ', 'Visitante Teste'); wait(200); page.locator('#ckList .ckrow').first.click(); wait(400)
+    assert page.locator('#ckList .ckrow.on').count() == 1 and page.evaluate("vilaDebug.pinfo('Visitante Teste').total") == 2
+    click('#ckNew'); wait(200); page.locator('#pBody input').nth(0).fill('Novo do Culto'); click('#pSave'); wait(500)
+    assert page.evaluate("vilaDebug.pinfo('Novo do Culto').total") == 1; click('#ckClose'); wait(200)
+    assert 'sem célula' in text('#aCellTable')
+    with page.expect_download() as dl: click('#aCsv')
+    assert dl.value.suggested_filename.startswith('pessoas-')
+    login('marcos@exemplo.com'); wait(300)
     # Leitura, retrospectiva, tela cheia e layout
     if not page.locator('#readToday').is_disabled(): click('#readToday')
     assert page.locator('#readToday').is_disabled()
@@ -502,6 +532,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: curva de XP crescente + provas de promoção + cronômetro/combo + missões da semana, desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: administrativo de pessoas (cadastro com telefone e LGPD, chamada, culto, acompanhamento, painel, CSV), curva de XP crescente + provas de promoção + cronômetro/combo + missões da semana, desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

@@ -653,3 +653,33 @@ begin
 end $$;
 revoke execute on function public.semear_celula(uuid, uuid) from public, anon;
 grant execute on function public.semear_celula(uuid, uuid) to authenticated;
+
+-- v14: cargo na célula (co-líder / LT), vínculo da pessoa com a conta do jogo e patente pública de cada jogador
+alter table public.pessoas add column if not exists cargo text check (cargo in ('colider','lt'));
+alter table public.pessoas add column if not exists profile_id uuid references public.profiles on delete set null;
+create index if not exists pessoas_profile on public.pessoas (profile_id) where profile_id is not null;
+create or replace function public.patentes() returns table(user_id uuid, patente text, cell_name text)
+language sql stable security definer set search_path = public as $$
+  with lk as (
+    select x.profile_id uid, c.name cname,
+      case when x.kind = 'lider' then 5
+           when x.cargo = 'colider' then 4
+           when (x.revisao is not null or x.kind = 'lider_treinamento' or x.cargo = 'lt')
+                and (select count(distinct floor((current_date - pr.day) / 7)) from public.presences pr
+                     where pr.pessoa_id = x.id and pr.kind = 'culto' and pr.day >= current_date - 56) >= 6 then 4
+           when x.revisao is not null or x.kind = 'lider_treinamento' or x.cargo = 'lt' then 3
+           when x.accepted or x.kind = 'membro' then 2 else 1 end r
+    from public.pessoas x left join public.cells c on c.id = x.cell_id
+    where x.profile_id is not null and x.active
+  )
+  select p.id,
+    case when exists (select 1 from public.cells c where c.leader_id = p.id) then 'lider'
+         else case coalesce((select max(r) from lk where lk.uid = p.id), 1)
+              when 5 then 'lider' when 4 then 'colider' when 3 then 'lt' when 2 then 'membro' else 'visitante' end end,
+    coalesce((select string_agg(c.name, ', ') from public.cells c where c.leader_id = p.id),
+             (select cname from lk where lk.uid = p.id order by r desc limit 1))
+  from public.profiles p
+  where public.is_member() and p.role in ('leader','admin');
+$$;
+revoke execute on function public.patentes() from public, anon;
+grant execute on function public.patentes() to authenticated;

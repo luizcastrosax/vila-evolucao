@@ -484,7 +484,7 @@ with sync_playwright() as pw:
         seen.add(text('#question')); page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).first.click(); wait(200)
         if k < 2: click('#next'); wait(200)
     assert len(seen) == 3 and 'conquistado' in text('#feedback') and nf2 in page.evaluate('active().found'), text('#feedback'); click('#next'); wait(200)
-    b = page.evaluate('vilaDebug.banks()'); assert b['basico'] >= 80 and b['medio'] >= 60 and b['dificil'] >= 60 and b['mestre'] >= 44 and b['sara'] >= 70 and b['cenarios'] >= 50, b
+    b = page.evaluate('vilaDebug.banks()'); assert b['basico'] >= 160 and b['medio'] >= 120 and b['dificil'] >= 120 and b['mestre'] >= 88 and b['sara'] >= 140 and b['oferta'] >= 100 and b['talks'] >= 90 and b['cenarios'] >= 50, b; print('bancos', b)
     assert page.evaluate("vilaDebug.profile('Levada')") == 'periferia' and page.evaluate("vilaDebug.profile('Ponta Verde')") == 'orla' and page.evaluate("vilaDebug.profile('Pinheiro')") == 'atingidos'
     page.evaluate('vilaDebug.setAuto(true)')
     # Progressão: curva crescente, prova de promoção a cada 10 níveis, cronômetro, combo e missões da semana

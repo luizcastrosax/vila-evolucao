@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.click('#menuBtn'); page.locator('#tabs button', has_text='Jogo').click(); page.click('#logoutBtn'); page.wait_for_timeout(400)
     page.evaluate("localStorage.clear()")
-    page.goto(url + '/?classic=1')
+    page.goto(url + '/?classic=1&auto=1')
     st = lambda: page.evaluate('vilaDebug.state()')
     click, text = page.click, page.inner_text
     act = lambda: page.locator('#act').click(force=True)  # o botão pulsa; force evita esperar a animação
@@ -451,6 +451,16 @@ with sync_playwright() as pw:
     xl = st()['xp']; page.evaluate("vilaDebug.goLandmark('roda')"); wait(500); assert 'Roda Maceió' in text('#act'), text('#act'); act(); wait(300)
     assert 'Roda Maceió' in text('#placeTitle') and '1/9' in text('#placeKind'); page.keyboard.press('Escape'); wait(200)
     assert st()['xp'] >= xl + 10 and 'Cartões-postais · 1/9' in text('#postTitle')
+    # Desafio do bairro: conquistar exige vencer um treino de evangelismo (bairro da célula já vem conquistado)
+    page.evaluate('vilaDebug.setAuto(false)')
+    nf2 = page.evaluate("areas.find(a=>!active().found.includes(a.name)&&a.city==='Maceió'&&!homeAreas().has(a.name))?.name")
+    page.evaluate(f"vilaDebug.goArea && teleport(byName[{nf2!r}].anchor.x, byName[{nf2!r}].anchor.y)"); wait(600)
+    assert nf2 not in page.evaluate('active().found') and 'Desafio do bairro' in text('#act'), (nf2, text('#act'))
+    act(); wait(300); assert 'desafio do bairro' in text('#quizKind').lower()
+    page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).first.click(); wait(300)
+    assert 'conquistado' in text('#feedback') and nf2 in page.evaluate('active().found'); click('#next'); wait(200)
+    assert page.evaluate("vilaDebug.profile('Levada')") == 'periferia' and page.evaluate("vilaDebug.profile('Ponta Verde')") == 'orla' and page.evaluate("vilaDebug.profile('Pinheiro')") == 'atingidos'
+    page.evaluate('vilaDebug.setAuto(true)')
     # Uber pela barra e saldo insuficiente
     page.evaluate('vilaDebug.spend(vilaDebug.coins())'); wait(200)
     click('#uberBtn'); wait(300); assert 'uber' in text('#placeKind').lower()
@@ -478,6 +488,6 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 844}); wait(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'Overflow: {width}'
     assert not errors, errors
-    print('PASS demo: 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
+    print('PASS demo: desafio do bairro (treino de evangelismo por perfil), 9 marcos da cidade (cartões-postais), trilha de desbloqueios (12 poderes até o nível 120, armadura, desafios, montarias), avatar masculino/feminino, Bíblia (leitor, planos, versículo do dia, app da Bíblia), balsa na beira da lagoa e seta até ela, mapa ao vivo (online/offline, mensagens), várias células por líder, dia de célula (missões sorteadas por célula e data), 3 missões do mapa, som (música, ambiente e efeitos, 3 modos), alvo na igreja e missão no mapa, 20 perguntas da apostila CFAP, Escala do Êxito (Ganhar, Consolidar, Treinar, Enviar), minimapa, mapa em tela cheia com menu ⋯ e abas, perguntas por faixa de nível, corridas mais caras, condução só para bairros conquistados, instruções do ícone, mapa ampliado, moedas, táxi, Uber, loja e velocidade, sequência diária, Natal, medalhas, temporada, meta da rede, crescimento, noite, convite de líderes, progresso do jogo no servidor, igreja (aviso por dia e hora, chegada, avisos do admin, agenda editável), presença nos cultos, recados e visitas entre líderes, 63 lugares (Maceió + 13 bairros de Pilar), 18 baús de itens raros, avatar redesenhado, barco, baú escondido, itens por nível, baú do avatar, pioneiro, Instituto de Vencedores, login/erro de senha, 6 células no mapa, visita sem fotos de terceiros, reunião com foto e consentimento, cadastro pendente, aprovação pelo admin, admin vê fotos/observações, nova célula no mapa e ranking, privacidade entre líderes, persistência, jogo (marco/convite/XP), leitura, retrospectiva, tela cheia, sem overflow 320–1280px, sem erros JS.')
     browser.close()
 server.shutdown()

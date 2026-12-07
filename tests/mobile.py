@@ -643,7 +643,8 @@ with sync_playwright() as pw:
         while page.evaluate('vilaDebug.dama()')['turn'] == 'me' and page.evaluate('vilaDebug.dama()')['moves']:
             f, t2 = page.evaluate('vilaDebug.dama()')['moves'][0]; page.evaluate(f"damaClick({f})"); page.evaluate(f"damaClick({t2})")
         wait(1300)
-    assert page.evaluate("(()=>{const b=Array(64).fill(0);b[5*8+2]=1;b[4*8+3]=-1;b[6*8+7]=1;const m=damaMoves(b,1);return m.length===1&&m[0].cap===35})()")
+    assert page.evaluate("(()=>{const b=Array(64).fill(0);b[5*8+2]=1;b[4*8+3]=-1;b[6*8+7]=1;const m=damaSeqs(b,1);return m.length===1&&m[0][0].cap===35})()")
+    assert page.evaluate("(()=>{const b=Array(64).fill(0);b[7*8+0]=1;b[6*8+1]=-1;b[4*8+3]=-1;b[7*8+4]=1;b[6*8+5]=-1;const m=damaSeqs(b,1);return m.length===1&&m[0].length===2&&m[0][0].from===56})()")
     x0 = st()['xp']; click('#damaQuit'); wait(200); assert st()['xp'] >= x0 + 5 and not page.locator('#damaDlg[open]').count(); page.evaluate('vilaDebug.duo(false)')
     # Missões com dica: tocar abre a explicação e a seta leva ao lugar
     keys = ['libertar','discover','seed','invite','visit','mark','walk','read','qday','books','whoami','school','church','xmas','conq','quiz','miss','landmark','bib','chest','cell','cuidar','streak']

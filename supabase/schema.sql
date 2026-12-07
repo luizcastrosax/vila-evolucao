@@ -611,3 +611,45 @@ where exists (select 1 from public.pessoas p where p.id = v.id)
 on conflict do nothing;
 revoke all on function public.can_see_pessoa(uuid) from public, anon;
 grant execute on function public.can_see_pessoa(uuid) to authenticated;
+
+
+-- v13: patentes (Revisão de Vidas), realocar e semear célula, temas e dinâmicas por reunião
+alter table public.pessoas add column if not exists revisao date;
+create table if not exists public.cell_private (
+  cell_id uuid primary key references public.cells on delete cascade,
+  endereco text check (char_length(endereco) <= 160),
+  updated_at timestamptz not null default now()
+);
+alter table public.cell_private enable row level security;
+drop policy if exists cell_private_rw on public.cell_private;
+create policy cell_private_rw on public.cell_private for all to authenticated
+  using (public.is_admin() or public.owns_cell(cell_id)) with check (public.is_admin() or public.owns_cell(cell_id));
+create table if not exists public.cell_themes (
+  id uuid primary key default gen_random_uuid(),
+  cell_id uuid not null references public.cells on delete cascade,
+  day date not null default current_date,
+  tema text not null check (char_length(tema) between 2 and 120),
+  dinamica text check (char_length(dinamica) <= 2000),
+  created_by uuid not null default auth.uid() references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (cell_id, day)
+);
+alter table public.cell_themes enable row level security;
+drop policy if exists cell_themes_read on public.cell_themes;
+create policy cell_themes_read on public.cell_themes for select to authenticated using (public.is_admin() or public.owns_cell(cell_id));
+drop policy if exists cell_themes_write on public.cell_themes;
+create policy cell_themes_write on public.cell_themes for insert to authenticated with check (public.is_admin() or public.owns_cell(cell_id));
+drop policy if exists cell_themes_update on public.cell_themes;
+create policy cell_themes_update on public.cell_themes for update to authenticated using (public.is_admin() or public.owns_cell(cell_id)) with check (public.is_admin() or public.owns_cell(cell_id));
+drop policy if exists cell_themes_delete on public.cell_themes;
+create policy cell_themes_delete on public.cell_themes for delete to authenticated using (public.is_admin() or public.owns_cell(cell_id));
+create or replace function public.semear_celula(c uuid, novo uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (public.is_admin() or public.owns_cell(c)) then raise exception 'Somente o líder da célula ou o administrador'; end if;
+  if not exists (select 1 from public.profiles where id = novo and role in ('leader','admin')) then raise exception 'O novo líder precisa ter acesso de líder aprovado'; end if;
+  if (select count(*) from public.cells where leader_id = novo) >= 4 then raise exception 'Esse líder já tem 4 células'; end if;
+  update public.cells set leader_id = novo where id = c;
+end $$;
+revoke execute on function public.semear_celula(uuid, uuid) from public, anon;
+grant execute on function public.semear_celula(uuid, uuid) to authenticated;

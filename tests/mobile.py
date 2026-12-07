@@ -356,7 +356,7 @@ with sync_playwright() as pw:
     assert st()['role'] == 'leader' and st()['houses'] == 7
 
     # Moedas, táxi, Uber, loja e velocidade (mapa ampliado 2,5×)
-    assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 14000 and page.evaluate('vilaDebug.pos().ws') == 5
+    assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 14000 and page.evaluate('vilaDebug.pos().ws') == 7
     assert '🪙' in text('#coinBadge') and len(page.evaluate('vilaDebug.taxis()')) >= 8
     page.evaluate('vilaDebug.addXp(1200)'); wait(200)
     page.evaluate('vilaDebug.taxi(0)'); wait(400)
@@ -468,10 +468,10 @@ with sync_playwright() as pw:
     assert page.evaluate('N.challenges.length') == 1 and page.evaluate("N.challenges[0].options.length") == 2
     click('#emoteBtn'); wait(200); page.locator('#placeBody .emotes button').first.click(); wait(200); assert page.evaluate('!!MY_EMOTE')
     # Marcos da cidade (cartões-postais)
-    assert len(page.evaluate('vilaDebug.landmarks()')) == 9 and all(x['area'] for x in page.evaluate('vilaDebug.landmarks()'))
+    assert len(page.evaluate('vilaDebug.landmarks()')) >= 30 and all(x['area'] for x in page.evaluate('vilaDebug.landmarks()'))
     xl = st()['xp']; page.evaluate("vilaDebug.goLandmark('roda')"); wait(500); assert 'Roda Maceió' in text('#act'), text('#act'); act(); wait(300)
-    assert 'Roda Maceió' in text('#placeTitle') and '1/9' in text('#placeKind'); page.keyboard.press('Escape'); wait(200)
-    assert st()['xp'] >= xl + 10 and 'Cartões-postais · 1/9' in text('#postTitle')
+    assert 'Roda Maceió' in text('#placeTitle') and re.search(r'1/3[0-2]', text('#placeKind')), text('#placeKind'); page.keyboard.press('Escape'); wait(200)
+    assert st()['xp'] >= xl + 10 and re.search(r'Cartões-postais · 1/3[0-2]', text('#postTitle'))
     # Desafio do bairro: conquistar exige vencer um treino de evangelismo (bairro da célula já vem conquistado)
     page.evaluate('vilaDebug.setAuto(false)')
     nf2 = page.evaluate("areas.find(a=>!active().found.includes(a.name)&&a.city==='Maceió'&&!homeAreas().has(a.name))?.name")

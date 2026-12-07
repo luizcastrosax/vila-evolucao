@@ -349,7 +349,7 @@ with sync_playwright() as pw:
 
     # Moedas, táxi, Uber, loja e velocidade (mapa ampliado 2,5×)
     assert page.evaluate('vilaDebug.B.x1-vilaDebug.B.x0') > 14000 and page.evaluate('vilaDebug.pos().ws') == 5
-    assert 'moedas' in text('#coinBadge') and len(page.evaluate('vilaDebug.taxis()')) >= 8
+    assert '🪙' in text('#coinBadge') and len(page.evaluate('vilaDebug.taxis()')) >= 8
     page.evaluate('vilaDebug.addXp(1200)'); wait(200)
     page.evaluate('vilaDebug.taxi(0)'); wait(400)
     assert 'táxi' in page.inner_text('#act').lower(), page.inner_text('#act')
@@ -421,7 +421,7 @@ with sync_playwright() as pw:
     assert not page.evaluate('vilaDebug.riding()') and 'Faltam' in text('#toasts')
     # Loja: comprar e usar item de velocidade
     page.evaluate('vilaDebug.addXp(800)'); wait(300); c1 = page.evaluate('vilaDebug.coins()')
-    page.locator('#shopList button', has_text='250 moedas').click(); wait(400)
+    page.locator('#shopList button', has_text='Comprar · 250').click(); wait(400)
     assert 'asael' in page.evaluate('vilaDebug.owned()') and page.evaluate('vilaDebug.coins()') == c1 - 250
     click('#profileBtn'); wait(300); page.locator('#gearBox .itemBtn[data-id="asael"]').click(); click('#pf .act button:last-child'); wait(500)
     assert abs(page.evaluate('vilaDebug.spd()') - 1.35) < 1e-6, page.evaluate('vilaDebug.spd()')

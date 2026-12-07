@@ -372,3 +372,49 @@ end $$;
 revoke execute on function public.cells_limit() from public, anon, authenticated;
 drop trigger if exists cells_limit on public.cells;
 create trigger cells_limit before insert on public.cells for each row execute function public.cells_limit();
+
+-- v9: mapa ao vivo (posição dos líderes, mensagens entre líderes e canal privado em tempo real)
+create table if not exists public.positions (
+  user_id uuid primary key references public.profiles on delete cascade,
+  x real not null, y real not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.positions enable row level security;
+drop policy if exists positions_read on public.positions;
+create policy positions_read on public.positions for select to authenticated using (public.is_member());
+drop policy if exists positions_write on public.positions;
+create policy positions_write on public.positions for insert to authenticated with check (user_id = auth.uid() and public.is_member());
+drop policy if exists positions_update on public.positions;
+create policy positions_update on public.positions for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.positions from anon;
+grant select, insert, update on public.positions to authenticated;
+
+create table if not exists public.dms (
+  id uuid primary key default gen_random_uuid(),
+  from_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  to_id uuid not null references public.profiles on delete cascade,
+  body text not null check (char_length(body) between 1 and 300),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists dms_to_idx on public.dms(to_id, created_at desc);
+create index if not exists dms_from_idx on public.dms(from_id, created_at desc);
+alter table public.dms enable row level security;
+drop policy if exists dms_read on public.dms;
+create policy dms_read on public.dms for select to authenticated using (from_id = auth.uid() or to_id = auth.uid());
+drop policy if exists dms_send on public.dms;
+create policy dms_send on public.dms for insert to authenticated with check (
+  from_id = auth.uid() and public.is_member() and to_id <> auth.uid()
+  and exists (select 1 from public.profiles t where t.id = to_id and t.role in ('leader','admin')));
+drop policy if exists dms_mark on public.dms;
+create policy dms_mark on public.dms for update to authenticated using (to_id = auth.uid()) with check (to_id = auth.uid());
+revoke all on public.dms from anon;
+grant select, insert on public.dms to authenticated;
+grant update (read_at) on public.dms to authenticated;
+
+drop policy if exists vila_live_read on realtime.messages;
+create policy vila_live_read on realtime.messages for select to authenticated
+  using (realtime.topic() = 'vila-mapa' and public.is_member());
+drop policy if exists vila_live_send on realtime.messages;
+create policy vila_live_send on realtime.messages for insert to authenticated
+  with check (realtime.topic() = 'vila-mapa' and public.is_member());

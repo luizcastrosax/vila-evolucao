@@ -967,6 +967,10 @@ with sync_playwright() as pw:
     page.evaluate("window.PARTY_TEST=0")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().van=1;takeVehicle('van')"); assert page.evaluate("MOUNT") == 'van'
     page.evaluate("openMountPicker()"); wait(150); page.locator('#placeBody button', has_text='a pé').first.click(); wait(150); assert page.evaluate("MOUNT") == 'walk'
+    assert page.evaluate("!!active().parked.van") and page.evaluate("!ownedVehicles().includes('van')")
+    page.evaluate("teleport(pl.x+300,pl.y);takeVehicle('van')"); wait(150); assert 'na rua' in text('#placeKind').lower() or 'estacionou' in text('#placeText'); page.evaluate("$('placeDlg').close()")
+    page.evaluate("const v=active().parked.van;teleport(v.x+2,v.y+3)"); wait(300); assert 'van' in text('#act').lower(), text('#act'); act(); wait(200); assert page.evaluate("MOUNT") == 'van'
+    page.evaluate("parkMount(true);renderTools()")
     assert page.evaluate("BRASKEM.length") >= 3
     page.evaluate("window.CITY_TEST=1;STORM={areas:new Set(['Centro']),until:Date.now()+60000}"); assert page.evaluate("braskemClosed()")
     page.evaluate("(()=>{const a=byName['Farol']||byName['Centro'];teleport(a.anchor.x,a.anchor.y)})()"); wait(100)

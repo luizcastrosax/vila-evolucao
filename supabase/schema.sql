@@ -820,3 +820,17 @@ begin
 end $$;
 revoke execute on function public.decide_cell_request(uuid, boolean) from public, anon;
 grant execute on function public.decide_cell_request(uuid, boolean) to authenticated;
+
+-- v17: relatório semanal de cada célula visível para quem também é líder de célula (e admin)
+create or replace function public.cell_report(c uuid)
+returns table(day date, present int, visitors int, decisions int, offering numeric)
+language sql stable security definer set search_path = public as $$
+  select m.day, m.present, m.visitors, m.decisions, coalesce(m.offering,0)::numeric
+  from public.meetings m
+  where m.cell_id = c
+    and (public.is_admin() or exists (select 1 from public.cells x where x.leader_id = auth.uid()))
+  order by m.day desc
+  limit 12
+$$;
+revoke execute on function public.cell_report(uuid) from public, anon;
+grant execute on function public.cell_report(uuid) to authenticated;

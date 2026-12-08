@@ -913,7 +913,7 @@ with sync_playwright() as pw:
     if page.evaluate("ME.role==='admin'"):
         page.evaluate("(()=>{const m=metaOf(ME);m._live={url:'https://www.youtube.com/channel/UC7Ts96ivunwrqIszEQE29EQ',at:Date.now()+1};m._liveAt=Date.now()+1;ME.gear=JSON.stringify(m);person(ME.id).gear=ME.gear})()")
         page.evaluate("CHIN.forceLive=false;chScreen('live')"); wait(200); assert 'list=UU7Ts96ivunwrqIszEQE29EQ' in page.get_attribute('#chScreen iframe', 'src')
-        page.locator('#chScreen button', has_text='ao vivo').click(); wait(200); assert 'live_stream' in page.get_attribute('#chScreen iframe', 'src')
+        page.locator('#chCtl button', has_text='ao vivo').click(); wait(200); assert 'live_stream' in page.get_attribute('#chScreen iframe', 'src')
         page.evaluate("$('chScreen').replaceChildren()")
     page.evaluate("$('chIn').close()")
     # desafios relâmpago: moedas, achar alguém e Arena até o altar
@@ -962,6 +962,10 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    if page.evaluate("myCells().length"):
+        page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openHouse(N.cells.find(c=>c.leader_id!==ME.id))"); wait(500)
+        assert 'Relatório semanal' in text('#placeBody') and 'Parceiro de Deus' in text('#placeBody')
+        page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     # cidade viva: hospitais, presídio, idosos, alagamento e cruzeiro
     assert page.evaluate("SOC_PLACES.length") == 5 and page.evaluate("isLand(SOC_PLACES[0].x,SOC_PLACES[0].y)")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());delete active().socVisits;socialVisit(SOC_PLACES[0])"); wait(200)
@@ -989,8 +993,8 @@ with sync_playwright() as pw:
     page.evaluate("(()=>{const ad=N.people.find(p=>p.role==='admin');const m=metaOf(ad);m._louvor=['https://youtu.be/v7R_llZZTXY','https://www.youtube.com/watch?v=dQw4w9WgXcQ'];ad.gear=JSON.stringify(m)})()")
     if page.evaluate("louvores().length") == 2:
         page.evaluate("openChurchIn(false);CHIN.lv=0;chScreen('louvor')"); page.wait_for_selector('iframe#chLouvorFrame', timeout=8000, state='attached')
-        assert 'dQw4w9WgXcQ' in page.get_attribute('#chLouvorFrame', 'src') and not page.locator('#chScreen button', has_text='Samuel').count()
-        page.locator('#chScreen button', has_text='▶').click(); page.wait_for_function("document.querySelector('iframe#chLouvorFrame')?.src.includes('embed/dQw4w9WgXcQ')", timeout=8000)
+        assert 'dQw4w9WgXcQ' in page.get_attribute('#chLouvorFrame', 'src') and not page.locator('#chCtl button', has_text='Samuel').count()
+        page.locator('#chCtl button', has_text='▶').click(); page.wait_for_function("document.querySelector('iframe#chLouvorFrame')?.src.includes('embed/dQw4w9WgXcQ')", timeout=8000)
         page.evaluate("$('chScreen').replaceChildren();document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     page.evaluate("openHouse(N.cells[0])"); wait(200); assert page.locator('#placeActs button', has_text='link do grupo').count()
     assert page.evaluate("cellTitle({name:'Luz'})") == 'Célula Luz' and page.evaluate("cellTitle({name:'Célula Luz'})") == 'Célula Luz'

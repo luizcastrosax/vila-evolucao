@@ -965,6 +965,27 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    # histórias vivas: dons, moradores com memória, companheiro, investigação e a praça depois da chuva
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDons()"); wait(150); page.locator('#placeBody button', has_text='Escolher').first.click(); wait(150); assert page.evaluate("!!active().dom")
+    page.evaluate("(()=>{const r=RESID[0];openResident(r)})()"); wait(150); page.locator('#placeActs button', has_text='Me apresentar').click(); wait(150)
+    assert page.evaluate("active().res.julia.ch") == 1
+    page.evaluate("active().res.julia.day='';openResident(RESID[0])"); wait(150); page.locator('#placeActs button', has_text='Pergunto').click(); wait(150)
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().res.julia.day='';openResident(RESID[0])"); wait(150); page.locator('#placeActs button', has_text='Convidar').click(); wait(150)
+    assert page.evaluate("active().res.julia.ch") == 3
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openResident(RESID[0])"); wait(150); page.locator('#placeActs button', has_text='companheiro').click(); wait(150); assert page.evaluate("comp()") == 'julia'
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().inv=null;startInvestigation('Quem foi engolido por um grande peixe?',['Jonas','Elias','Pedro'],0,'Jonas 1.17')"); assert page.evaluate("active().inv.open") == 1
+    page.evaluate("openInvestigation()"); wait(800); page.locator('#placeActs button', has_text='Responder de novo').click(); wait(200)
+    page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent===a).click()})()"); wait(200); assert page.evaluate("active().inv.open") == 0
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().praca=null;active().dom='explorador';openPraca()"); wait(150); page.locator('#placeActs button', has_text='Começar').click(); wait(300)
+    page.locator('#placeBody button', has_text='Escolher').nth(1).click(); wait(1400)
+    assert page.evaluate("active().praca.picks.includes('abrigo')&&active().quadra===1")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());pracaAcolher()"); wait(300)
+    for s_ in range(2):
+        page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent===a).click()})()"); wait(150)
+        if s_ == 0: click('#next'); wait(150)
+    wait(1200); page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openPraca()"); wait(200)
+    assert page.evaluate("active().praca.st") == 'done' and page.evaluate("!!active().res.marta")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().comp=null")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().van=1;takeVehicle('van')"); assert page.evaluate("MOUNT") == 'van'
     page.evaluate("openMountPicker()"); wait(150); page.locator('#placeBody button', has_text='a pé').first.click(); wait(150); assert page.evaluate("MOUNT") == 'walk'
     assert page.evaluate("!!active().parked.van") and page.evaluate("!ownedVehicles().includes('van')")

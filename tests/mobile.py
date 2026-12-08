@@ -962,6 +962,18 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    # cidade viva: hospitais, presídio, idosos, alagamento e cruzeiro
+    assert page.evaluate("SOC_PLACES.length") == 5 and page.evaluate("isLand(SOC_PLACES[0].x,SOC_PLACES[0].y)")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());delete active().socVisits;socialVisit(SOC_PLACES[0])"); wait(200)
+    page.locator('#placeActs button', has_text='Começar a visita').click(); wait(500)
+    steps = page.evaluate("personaSteps('paciente',tierOf(active()))")
+    for s_ in range(steps):
+        page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent===a).click()})()"); wait(150); click('#next'); wait(150)
+    assert page.evaluate("visitedToday(active(),SOC_PLACES[0].id)")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window._ev=eventToday;eventToday=()=>({k:'chuva',n:'',d:''})")
+    assert page.evaluate("floods().length") >= 3 and page.evaluate("floods().every(f=>isCarente(f.area))")
+    page.evaluate("active().umbrella=0;active().coinBonus=(active().coinBonus||0)+100;buyUmbrella();pitchTent()"); assert page.evaluate("active().umbrella===1&&underTent()")
+    page.evaluate("eventToday=window._ev;FLOOD_C={k:'',v:[]}")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDealer(false)"); wait(200); assert 'Concessionária' in page.evaluate("$('placeKind').textContent+$('placeTitle').textContent") or 'Van da igreja' in text('#placeBody')
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     assert page.evaluate("!!homeGarage()")
@@ -976,9 +988,9 @@ with sync_playwright() as pw:
     # telão: setas do louvor; casa da célula com botão do grupo do WhatsApp; título "Célula ..."
     page.evaluate("(()=>{const ad=N.people.find(p=>p.role==='admin');const m=metaOf(ad);m._louvor=['https://youtu.be/v7R_llZZTXY','https://www.youtube.com/watch?v=dQw4w9WgXcQ'];ad.gear=JSON.stringify(m)})()")
     if page.evaluate("louvores().length") == 2:
-        page.evaluate("openChurchIn(false);CHIN.lv=0;chScreen('louvor')"); wait(300)
-        assert 'playlist=dQw4w9WgXcQ' in page.get_attribute('#chLouvorFrame', 'src')
-        page.locator('#chScreen button', has_text='Próximo').click(); wait(300); assert 'embed/dQw4w9WgXcQ' in page.get_attribute('#chLouvorFrame', 'src')
+        page.evaluate("openChurchIn(false);CHIN.lv=0;chScreen('louvor')"); page.wait_for_selector('iframe#chLouvorFrame', timeout=8000, state='attached')
+        assert 'dQw4w9WgXcQ' in page.get_attribute('#chLouvorFrame', 'src') and not page.locator('#chScreen button', has_text='Samuel').count()
+        page.locator('#chScreen button', has_text='▶').click(); page.wait_for_function("document.querySelector('iframe#chLouvorFrame')?.src.includes('embed/dQw4w9WgXcQ')", timeout=8000)
         page.evaluate("$('chScreen').replaceChildren();document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     page.evaluate("openHouse(N.cells[0])"); wait(200); assert page.locator('#placeActs button', has_text='link do grupo').count()
     assert page.evaluate("cellTitle({name:'Luz'})") == 'Célula Luz' and page.evaluate("cellTitle({name:'Célula Luz'})") == 'Célula Luz'

@@ -683,3 +683,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.patentes() from public, anon;
 grant execute on function public.patentes() to authenticated;
+
+-- v15: o campo gear também guarda dados públicos leves (casa da célula, recordes, telão da igreja); limite de 400 para 4000 caracteres
+alter table public.profiles drop constraint if exists profiles_gear_check;
+alter table public.profiles add constraint profiles_gear_check check (char_length(gear) <= 4000);

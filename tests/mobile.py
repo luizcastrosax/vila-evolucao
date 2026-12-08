@@ -880,7 +880,8 @@ with sync_playwright() as pw:
     page.evaluate('openStats()'); wait(200); assert 'Medalhas' in text('#placeBody'); page.evaluate("$('placeDlg').close()")
     assert page.evaluate('eventToday().k') in ['sol','chuva','apagao','festa']
     page.evaluate("(()=>{const a=fortArea();teleport(a.anchor.x,a.anchor.y)})()"); wait(500)
-    page.evaluate("fortHold(0,true);fortHold(1,true);fortHold(2,true)"); wait(1200); assert page.locator('#quiz[open]').count() and 'fortaleza' in text('#quizKind').lower()
+    page.evaluate("fortHold(0,true);fortHold(1,true);fortHold(2,true)"); wait(1200); assert page.locator('#bossDlg[open]').count()
+    page.evaluate("BF.hp=1;BF.shots.push({x:BF.bx,y:.2})"); wait(2200); assert page.locator('#quiz[open]').count() and 'batalha' in text('#quizKind').lower(), text('#quizKind')
     for k in range(3):
         page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); wait(200)
         if k < 2: click('#next'); wait(200)
@@ -977,7 +978,15 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window._ev=eventToday;eventToday=()=>({k:'chuva',n:'',d:''})")
     assert page.evaluate("floods().length") >= 3 and page.evaluate("floods().every(f=>isCarente(f.area))")
     page.evaluate("active().umbrella=0;active().coinBonus=(active().coinBonus||0)+100;buyUmbrella();pitchTent()"); assert page.evaluate("active().umbrella===1&&underTent()")
-    page.evaluate("eventToday=window._ev;FLOOD_C={k:'',v:[]}")
+    page.evaluate("window.CITY_TEST=1"); iso = page.evaluate("isolatedArea()"); assert iso
+    page.evaluate("(()=>{const ia=byName[isolatedArea()];const out=areas.find(a=>a.name!==ia.name&&a.city===ia.city&&dist(a.anchor,ia.anchor)<400);teleport(out.anchor.x,out.anchor.y)})()"); wait(200)
+    assert page.evaluate("(()=>{const ia=byName[isolatedArea()];return !walkable(ia.anchor.x,ia.anchor.y)})()")
+    page.evaluate("STORM={areas:new Set([cur.name]),until:Date.now()+60000};eventFx()"); assert page.evaluate("raining()&&document.body.classList.contains('rain')")
+    page.evaluate("STORM=null;window.CITY_TEST=0;eventToday=window._ev;FLOOD_C={k:'',v:[]};eventFx()")
+    # batalha espiritual: luta e depois perguntas
+    page.evaluate("window._bw=0;bossFight('Teste',()=>{window._bw=1},()=>{window._bw=-1})"); wait(300); assert page.locator('#bossDlg[open]').count()
+    page.click('#bfAtk'); wait(200); page.evaluate("BF.hp=1;BF.shots.push({x:BF.bx,y:.2})"); wait(1600); assert page.evaluate("window._bw") == 1
+    assert page.evaluate("BATALHA_Q.length") >= 12
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDealer(false)"); wait(200); assert 'Concessionária' in page.evaluate("$('placeKind').textContent+$('placeTitle').textContent") or 'Van da igreja' in text('#placeBody')
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     assert page.evaluate("!!homeGarage()")

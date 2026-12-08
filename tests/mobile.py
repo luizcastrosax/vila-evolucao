@@ -900,6 +900,31 @@ with sync_playwright() as pw:
         assert page.locator('#chScreen iframe').count() == 1 and 'youtube' in page.get_attribute('#chScreen iframe', 'src')
         assert page.locator('#chScreen a', has_text='YouTube').count() == 1
         page.evaluate("$('chScreen').replaceChildren();$('chIn').close()")
+    # Igreja 2: letreiro com eventos, telão alternando, louvor do YouTube, Arena e desafios relâmpago
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().log.push({type:'church',day:today()})")
+    page.evaluate('openChurchIn(false)'); wait(300); assert 'CELEBRAÇÕES PROFÉTICAS' in text('#chTick') and 'Culto' not in text('#chTick').split('AO VIVO')[0]
+    page.evaluate("CHIN.slide=1;chScreen('home')"); wait(100); assert 'Celebrações Proféticas' in text('#chScreen')
+    if page.evaluate("ME.role==='admin'"):
+        page.evaluate("(()=>{const m=metaOf(ME);m._louvor=['https://www.youtube.com/watch?v=dQw4w9WgXcQ','https://www.youtube.com/playlist?list=PL1234567890abcdef'];m._louvorAt=Date.now();ME.gear=JSON.stringify(m);person(ME.id).gear=ME.gear})()")
+        page.evaluate("chScreen('louvor')"); wait(200); assert 'youtube' in page.get_attribute('#chScreen iframe', 'src')
+        page.locator('#chScreen button', has_text='Próximo').click(); wait(200); assert 'videoseries' in page.get_attribute('#chScreen iframe', 'src')
+        page.evaluate("$('chScreen').replaceChildren()")
+    assert page.evaluate("ytEmbed('https://www.youtube.com/channel/UC1234567890123456789012')").endswith('channel=UC1234567890123456789012')
+    page.evaluate("$('chIn').close()")
+    # desafios relâmpago: moedas, achar alguém e Arena até o altar
+    page.evaluate("flashStart(FLASH.find(m=>m.id==='moedas'))"); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)
+    for i in range(8):
+        page.evaluate(f"(()=>{{const c=GTA.coins&&GTA.coins.find(c=>!c.got);if(c)teleport(c.x,c.y)}})()"); wait(150)
+    wait(300); assert page.evaluate('GTA.m') is None and 'cumprida' in text('#placeKind').lower()
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());flashStart(FLASH.find(m=>m.id==='arena'))"); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)
+    page.evaluate("teleport(GTA.hide.x,GTA.hide.y)"); wait(600); assert page.locator('#quiz[open]').count()
+    page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); wait(200); click('#next'); wait(300)
+    assert page.evaluate('GTA.m.steps[GTA.i].t') == 'follow'
+    page.evaluate("teleport(CHURCH.x,CHURCH.y+12);GTA.run.x=pl.x+4;GTA.run.y=pl.y"); wait(900)
+    assert page.locator('#chIn[open]').count() and page.evaluate('!!CHIN.altar')
+    wait(6500); assert 'aceitou Jesus' in text('#chScreen') or page.evaluate('GTA.m') is None
+    assert page.evaluate('GTA.m') is None and page.evaluate("active().flash[today()].includes('arena')")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     # Estrelas e sombras que perseguem; refúgio na igreja
     page.evaluate("(()=>{vilaDebug.gta(true);const a=areas.filter(a=>isLand(a.anchor.x,a.anchor.y)&&dist(a.anchor,CHURCH)>500&&!houseList.some(h=>dist(h,a.anchor)<80))[0];teleport(a.anchor.x,a.anchor.y);GTA.heat=4;GTA.heatAt=performance.now();SH_NEXT=0})()"); wait(1800)
     assert '★★★★' in page.evaluate("$('starsHud').textContent") and page.evaluate('SHADOWS.length') >= 1, (page.evaluate("$('starsHud').textContent"), page.evaluate('SHADOWS.length'), page.evaluate("[modal(),document.body.classList.contains('menu'),SH_LOCK,dist({x:CHURCH.x,y:CHURCH.y+10},pl),houseList.some(h=>dist(h,pl)<30),pl.x,pl.y,isLand(pl.x,pl.y),SH_NEXT-performance.now(),[...document.querySelectorAll('dialog[open]')].map(d=>d.id)]"))

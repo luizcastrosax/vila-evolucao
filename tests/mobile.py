@@ -459,16 +459,17 @@ with sync_playwright() as pw:
     page.evaluate('vilaDebug.addXp(vilaDebug.xpAt(120)-xpOf(active())+60)'); wait(700)
     for k in ['emote','lantern','sheep','bike','discount','carona','house','boat','challenge','car','mentor','aura']: assert page.evaluate(f"vilaDebug.has('{k}')"), k
     assert page.evaluate('vilaDebug.fare10()') < f0 and page.locator('#mountBtn').is_visible() and page.locator('#emoteBtn').is_visible()
-    click('#mountBtn'); assert page.evaluate('vilaDebug.mount()') == 'bike'; click('#mountBtn'); assert page.evaluate('vilaDebug.mount()') == 'car'; click('#mountBtn')
+    pick = lambda s: (click('#mountBtn'), wait(150), page.locator('#placeBody button', has_text=s).first.click(), wait(150))
+    pick('bicicleta'); assert page.evaluate('vilaDebug.mount()') == 'bike'; pick('carro'); assert page.evaluate('vilaDebug.mount()') == 'car'; pick('a pé')
     # Veículos: ao descer, ficam estacionados; longe deles, o botão mostra onde estão; de perto, dá para usar de novo
     assert page.evaluate('vilaDebug.mount()') == 'walk' and set(page.evaluate('Object.keys(active().parked||{})')) == {'bike','car'}
     home = page.evaluate('({x:pl.x,y:pl.y})'); page.evaluate("teleport(pl.x+400,pl.y)"); wait(300)
-    click('#mountBtn'); wait(200); assert 'Onde estão' in text('#placeText') or 'estacionad' in text('#placeText'), text('#placeText')
+    pick('carro'); wait(200); assert 'Onde estão' in text('#placeText') or 'estacionad' in text('#placeText'), text('#placeText')
     page.locator('#placeActs button', has_text='Ir até o carro').click(); wait(200); assert 'carro' in page.evaluate('active().guidePt.name')
     page.evaluate(f"active().guidePt=null;teleport({home['x']+4},{home['y']})"); wait(400); assert 'Usar' in text('#act'), text('#act'); act(); wait(200)
     assert page.evaluate('vilaDebug.mount()') in ('bike','car')
     page.evaluate("useVehicle('car')"); s0 = page.evaluate('active().spent||0'); page.evaluate("cur=byName[active().found.find(n=>byName[n])];fuelTick(10/UNIT_KM)"); assert page.evaluate('active().spent') - s0 in (11, 22), page.evaluate('active().spent') - s0
-    click('#mountBtn'); wait(100); click('#mountBtn'); wait(100)
+    pick('a pé')
     if page.evaluate('vilaDebug.mount()') != 'walk': page.evaluate('parkMount(true)')
     assert 'spiritsword' in page.evaluate('vilaDebug.owned()') and 'lifecrown' in page.evaluate('vilaDebug.owned()')
     click('#chalBtn'); wait(200); page.fill('#placeBody textarea', 'Quem foi o pai de João Batista?'); ins = page.locator('#placeBody input')
@@ -964,6 +965,8 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().van=1;takeVehicle('van')"); assert page.evaluate("MOUNT") == 'van'
+    page.evaluate("openMountPicker()"); wait(150); page.locator('#placeBody button', has_text='a pé').first.click(); wait(150); assert page.evaluate("MOUNT") == 'walk'
     assert page.evaluate("BRASKEM.length") >= 3
     page.evaluate("window.CITY_TEST=1;STORM={areas:new Set(['Centro']),until:Date.now()+60000}"); assert page.evaluate("braskemClosed()")
     page.evaluate("(()=>{const a=byName['Farol']||byName['Centro'];teleport(a.anchor.x,a.anchor.y)})()"); wait(100)

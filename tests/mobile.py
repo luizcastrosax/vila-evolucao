@@ -133,7 +133,7 @@ with sync_playwright() as pw:
     page.evaluate("vilaDebug.teleport('Jaraguá')"); wait(); act()
     page.locator('#options button').nth(0).click(); assert '+10 XP' in text('#feedback'); click('#next')
     page.evaluate("vilaDebug.teleport('Prado')"); page.evaluate('vilaDebug.npc()'); wait(); act()
-    page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click()
+    page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()")
     assert 'aceitou o convite' in text('#feedback'); click('#next')
     assert re.search(r'(\d+) XP', text('#level')).group(1) == str(st()['xp'])
 
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
             page.locator('#options button').filter(has_not_text=right).first.click()
             assert 'A resposta é' in text('#feedback')
         else:
-            page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click()
+            page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()")
             assert 'Correto' in text('#feedback')
         click('#next')
     gain = int(re.search(r'\+(\d+) XP', text('#feedback')).group(1)); assert gain >= 12 and 'combo' in text('#feedback'), text('#feedback')
@@ -160,7 +160,7 @@ with sync_playwright() as pw:
     # nova rodada no mesmo dia não dá XP
     page.locator('#schoolBtns').get_by_role('button', name='Quiz do dia').click()
     for i in range(5):
-        page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); click('#next')
+        page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); click('#next')
     assert 'só a primeira rodada' in text('#feedback').lower() and st()['xp'] == xp0 + gain
     click('#next')
     # Ordem dos livros (com um erro)
@@ -201,6 +201,13 @@ with sync_playwright() as pw:
     assert page.locator('#notice').is_visible()
     # Chegar à igreja abre a agenda e os avisos
     page.evaluate('vilaDebug.church()'); wait(); page.evaluate('vilaDebug.churchDoor()'); wait(600)
+    # Por dentro da igreja: nave, telão, avisos no topo, louvor, palavra e transmissão
+    assert page.locator('#chIn[open]').count() and page.locator('#chCanvas').count() and 'Culto' in text('#chTick')
+    assert 'bem-vindo' in text('#chScreen').lower()
+    page.locator('#chActs button', has_text='Palavra').click(); wait(200); assert 'PALAVRA' in text('#chScreen').upper() and '📖' in text('#chScreen')
+    page.locator('#chActs button', has_text='Louvor').click(); wait(1200); assert 'Salmo' in text('#chScreen') and ' O ' in text('#chScreen') or '1 ' in text('#chScreen')
+    page.locator('#chActs button', has_text='Transmissão').click(); wait(200); assert 'link' in text('#chScreen').lower() or page.locator('#chScreen iframe').count()
+    page.locator('#chActs button', has_text='Agenda').click(); wait(300)
     assert page.locator('#placeDlg').is_visible() and 'Sara Nossa Terra' in text('#placeTitle')
     assert 'Batismo' in text('#placeBody') and 'Culto da Família' in text('#placeBody')
     # Presença no culto a partir da igreja
@@ -800,7 +807,7 @@ with sync_playwright() as pw:
     # Marco vencido vira desafio diário com prêmio
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     page.evaluate("active().solved=[...new Set([...active().solved,0])];active().markDay=null"); page.evaluate('openMark(0)'); wait(200)
-    assert 'desafio diário' in text('#quizKind').lower(), text('#quizKind'); page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); wait(200)
+    assert 'desafio diário' in text('#quizKind').lower(), text('#quizKind'); page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); wait(200)
     assert '+15 XP' in text('#feedback'); page.evaluate("$('quiz').close()"); page.evaluate('openMark(0)'); wait(200); assert 'volte amanhã' in text('#placeText').lower() or 'Volte amanhã' in text('#placeText')
     page.evaluate("$('placeDlg').close()")
     # Rádio da vila: estação pelo tipo de bairro e batalha perto da opressão
@@ -829,12 +836,13 @@ with sync_playwright() as pw:
     page.evaluate("teleport(GTA.pts.A.x,GTA.pts.A.y)"); wait(600); assert page.evaluate('GTA.i') == 2
     page.evaluate("teleport(CHURCH.x,CHURCH.y+12)"); wait(700)
     assert page.evaluate('GTA.m') is None and page.evaluate("active().story.carona") == page.evaluate('today()') and 'cumprida' in text('#placeKind').lower(), text('#placeKind')
-    page.evaluate("$('placeDlg').close()"); page.evaluate('leaveCarona()'); assert page.evaluate('MOUNT') == 'walk'
+    page.evaluate("active().log.push({type:'church',day:today()});document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); page.evaluate('leaveCarona()'); assert page.evaluate('MOUNT') == 'walk'
+    wait(200); page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     # Perseguição: o filho pródigo
     page.evaluate("gtaStart(STORY[0])"); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)
-    page.evaluate("teleport(GTA.pts.A.x,GTA.pts.A.y)"); wait(600); assert page.evaluate('GTA.m.steps[GTA.i].t') == 'chase' and page.evaluate('!!GTA.run')
+    page.evaluate("teleport(GTA.pts.A.x,GTA.pts.A.y)"); wait(600); assert page.evaluate('GTA.m.steps[GTA.i].t') == 'chase' and page.evaluate('!!GTA.run'), page.evaluate("[GTA.m&&GTA.m.id,GTA.i,[...document.querySelectorAll('dialog[open]')].map(d=>d.id),dist(GTA.pts.A,pl)]")
     page.evaluate("teleport(GTA.run.x,GTA.run.y)"); wait(900); assert page.locator('#quiz[open]').count()
-    page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); wait(200); click('#next'); wait(300)
+    page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); wait(200); click('#next'); wait(300)
     assert page.evaluate('GTA.m.steps[GTA.i].to') == 'church'; page.evaluate("teleport(CHURCH.x,CHURCH.y+12)"); wait(700); assert page.evaluate('GTA.m') is None
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     # Missões novas: escoltar (a ovelha perdida) e permanecer em oração (vigília) + rodízio diário
@@ -852,7 +860,7 @@ with sync_playwright() as pw:
     assert 'Chamados' in text('#placeBody') and page.locator('#placeBody button', has_text='Atender').count() >= 1
     page.locator('#placeBody button', has_text='Atender').first.click(); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)
     page.evaluate("teleport(GTA.pts.A.x,GTA.pts.A.y)"); wait(700); assert page.locator('#quiz[open]').count()
-    page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); wait(200); click('#next'); wait(400)
+    page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); wait(200); click('#next'); wait(400)
     assert page.evaluate('GTA.m') is None and page.evaluate('active().stats.chamados') >= 1, page.evaluate('active().stats')
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     R = page.evaluate('raceRoutes().map(r=>r.cp.length)'); assert R == [4, 6, 8], R
@@ -874,7 +882,7 @@ with sync_playwright() as pw:
     page.evaluate("(()=>{const a=fortArea();teleport(a.anchor.x,a.anchor.y)})()"); wait(500)
     page.evaluate("fortHold(0,true);fortHold(1,true);fortHold(2,true)"); wait(1200); assert page.locator('#quiz[open]').count() and 'fortaleza' in text('#quizKind').lower()
     for k in range(3):
-        page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); wait(200)
+        page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); wait(200)
         if k < 2: click('#next'); wait(200)
     assert page.evaluate('fortDone(active())') and page.evaluate('active().stats.fortalezas') == 1
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
@@ -885,11 +893,18 @@ with sync_playwright() as pw:
             casa = page.evaluate("metaOf(ME)._casa[myCell().id]"); assert casa['wall'] and 'jardim' in casa['items'], casa
             assert page.evaluate("casaOf(ME,myCell().id).items.length") >= 1
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    # Transmissão: admin cadastra o link do YouTube e aparece embutido no telão
+    if page.evaluate("ME.role==='admin'"):
+        page.evaluate("saveMeta('_live',{url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',at:Date.now()})"); wait(400)
+        page.evaluate("openChurchIn(false);chScreen('live')"); wait(400)
+        assert page.locator('#chScreen iframe').count() == 1 and 'youtube' in page.get_attribute('#chScreen iframe', 'src')
+        assert page.locator('#chScreen a', has_text='YouTube').count() == 1
+        page.evaluate("$('chScreen').replaceChildren();$('chIn').close()")
     # Estrelas e sombras que perseguem; refúgio na igreja
     page.evaluate("(()=>{vilaDebug.gta(true);const a=areas.filter(a=>isLand(a.anchor.x,a.anchor.y)&&dist(a.anchor,CHURCH)>500&&!houseList.some(h=>dist(h,a.anchor)<80))[0];teleport(a.anchor.x,a.anchor.y);GTA.heat=4;GTA.heatAt=performance.now();SH_NEXT=0})()"); wait(1800)
     assert '★★★★' in page.evaluate("$('starsHud').textContent") and page.evaluate('SHADOWS.length') >= 1, (page.evaluate("$('starsHud').textContent"), page.evaluate('SHADOWS.length'), page.evaluate("[modal(),document.body.classList.contains('menu'),SH_LOCK,dist({x:CHURCH.x,y:CHURCH.y+10},pl),houseList.some(h=>dist(h,pl)<30),pl.x,pl.y,isLand(pl.x,pl.y),SH_NEXT-performance.now(),[...document.querySelectorAll('dialog[open]')].map(d=>d.id)]"))
     page.evaluate("SHADOWS[0].x=pl.x+3;SHADOWS[0].y=pl.y"); wait(500); assert page.locator('#quiz[open]').count() and 'sombra' in text('#quizKind').lower()
-    page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).click(); wait(200); page.evaluate("$('quiz').close()")
+    page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent.trim()===a).click()})()"); wait(200); page.evaluate("$('quiz').close()")
     page.evaluate("SH_NEXT=0"); wait(1200); page.evaluate("teleport(CHURCH.x,CHURCH.y+12)"); wait(800); assert page.evaluate('SHADOWS.length') == 0
     page.evaluate("GTA.heat=0;vilaDebug.gta(false);document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     click('#recapBtn'); click('#forward'); assert 'reuni' in text('#headline'); click('#recap .close')

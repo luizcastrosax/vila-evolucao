@@ -964,6 +964,12 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    assert page.evaluate("BRASKEM.length") >= 3
+    page.evaluate("window.CITY_TEST=1;STORM={areas:new Set(['Centro']),until:Date.now()+60000}"); assert page.evaluate("braskemClosed()")
+    page.evaluate("(()=>{const a=byName['Farol']||byName['Centro'];teleport(a.anchor.x,a.anchor.y)})()"); wait(100)
+    assert page.evaluate("(()=>{const b=byName[BRASKEM[0]];return !walkable(b.anchor.x,b.anchor.y)||BRASKEM.includes(cur.name)})()")
+    page.evaluate("STORM=null;window.CITY_TEST=0")
+    assert page.evaluate("artSpots(active()).some(s=>byName[s.place]?.city==='Pilar')")
     # vida do personagem: fome, comércio, interiores e reativação
     assert page.evaluate("SHOPS.length") >= 12 and page.evaluate("SHOPS.every(s=>isLand(s.x,s.y))")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.LIFE_TEST=1;active().coinBonus=(active().coinBonus||0)+300;openShopIn(SHOPS.find(s=>s.kind==='lanche'))"); wait(400)
@@ -983,7 +989,7 @@ with sync_playwright() as pw:
         assert 'Relatório semanal' in text('#placeBody') and 'Parceiro de Deus' in text('#placeBody')
         page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     # cidade viva: hospitais, presídio, idosos, alagamento e cruzeiro
-    assert page.evaluate("SOC_PLACES.length") == 5 and page.evaluate("isLand(SOC_PLACES[0].x,SOC_PLACES[0].y)")
+    assert page.evaluate("SOC_PLACES.length") == 6 and page.evaluate("isLand(SOC_PLACES[0].x,SOC_PLACES[0].y)")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());delete active().socVisits;socialVisit(SOC_PLACES[0])"); wait(200)
     page.locator('#placeActs button', has_text='Começar a visita').click(); wait(500)
     steps = page.evaluate("personaSteps('paciente',tierOf(active()))")

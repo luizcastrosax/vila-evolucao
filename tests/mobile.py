@@ -910,6 +910,11 @@ with sync_playwright() as pw:
         page.locator('#chScreen button', has_text='Próximo').click(); wait(200); assert 'videoseries' in page.get_attribute('#chScreen iframe', 'src')
         page.evaluate("$('chScreen').replaceChildren()")
     assert page.evaluate("ytEmbed('https://www.youtube.com/channel/UC1234567890123456789012')").endswith('channel=UC1234567890123456789012')
+    if page.evaluate("ME.role==='admin'"):
+        page.evaluate("(()=>{const m=metaOf(ME);m._live={url:'https://www.youtube.com/channel/UC7Ts96ivunwrqIszEQE29EQ',at:Date.now()+1};m._liveAt=Date.now()+1;ME.gear=JSON.stringify(m);person(ME.id).gear=ME.gear})()")
+        page.evaluate("CHIN.forceLive=false;chScreen('live')"); wait(200); assert 'list=UU7Ts96ivunwrqIszEQE29EQ' in page.get_attribute('#chScreen iframe', 'src')
+        page.locator('#chScreen button', has_text='ao vivo').click(); wait(200); assert 'live_stream' in page.get_attribute('#chScreen iframe', 'src')
+        page.evaluate("$('chScreen').replaceChildren()")
     page.evaluate("$('chIn').close()")
     # desafios relâmpago: moedas, achar alguém e Arena até o altar
     page.evaluate("flashStart(FLASH.find(m=>m.id==='moedas'))"); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)

@@ -962,6 +962,14 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDealer(false)"); wait(200); assert 'Concessionária' in page.evaluate("$('placeKind').textContent+$('placeTitle').textContent") or 'Van da igreja' in text('#placeBody')
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    assert page.evaluate("!!homeGarage()")
+    page.evaluate("(()=>{const p=active();p.arts={};p.stash={};artGive(p,ARTS[0].id,2);openDealer(true)})()"); wait(200)
+    page.locator('#placeBody button', has_text='Guardar').first.click(); wait(300)
+    assert page.evaluate("active().stash[ARTS[0].id]") == 1 and page.evaluate("bag(active())[ARTS[0].id]") == 1
+    page.locator('#placeBody button', has_text='Pegar').first.click(); wait(300); assert page.evaluate("bag(active())[ARTS[0].id]") == 2
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     assert 'Faltam' in text('#xpTxt') or 'prova' in text('#xpTxt')
     page.evaluate("$('xpBar').click()"); wait(200); assert page.locator('#xpMore').is_visible() and 'XP' in text('#xpMore')
     page.evaluate("$('xpBar').click()"); wait(200); assert not page.locator('#xpMore').is_visible()

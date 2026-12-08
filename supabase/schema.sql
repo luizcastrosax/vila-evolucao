@@ -687,3 +687,136 @@ grant execute on function public.patentes() to authenticated;
 -- v15: o campo gear também guarda dados públicos leves (casa da célula, recordes, telão da igreja); limite de 400 para 4000 caracteres
 alter table public.profiles drop constraint if exists profiles_gear_check;
 alter table public.profiles add constraint profiles_gear_check check (char_length(gear) <= 4000);
+
+-- v16: discípulos (jogadores sem célula) entram no jogo, aparecem no mapa e pedem para abrir célula; o admin aprova
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('pending','disciple','leader','admin','blocked'));
+create or replace function public.is_player() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.profiles where id = auth.uid() and role in ('disciple','leader','admin'))
+$$;
+revoke execute on function public.is_player() from public, anon;
+grant execute on function public.is_player() to authenticated;
+create or replace function public.set_role(target uuid, new_role text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Somente administradores'; end if;
+  if new_role not in ('pending','disciple','leader','admin','blocked') then raise exception 'Papel inválido'; end if;
+  if target = auth.uid() and new_role <> 'admin' then raise exception 'Você não pode remover o próprio acesso de administrador'; end if;
+  update public.profiles set role = new_role where id = target;
+end $$;
+revoke all on function public.set_role(uuid, text) from public, anon;
+grant execute on function public.set_role(uuid, text) to authenticated;
+
+drop policy if exists profiles_read on public.profiles;
+create policy profiles_read on public.profiles for select to authenticated using (id = auth.uid() or public.is_player());
+drop policy if exists cells_read on public.cells;
+create policy cells_read on public.cells for select to authenticated using (public.is_player());
+drop policy if exists positions_read on public.positions;
+create policy positions_read on public.positions for select to authenticated using (public.is_player());
+drop policy if exists positions_write on public.positions;
+create policy positions_write on public.positions for insert to authenticated with check (user_id = auth.uid() and public.is_player());
+drop policy if exists messages_insert on public.messages;
+create policy messages_insert on public.messages for insert to authenticated
+  with check (public.is_player() and from_id = auth.uid() and not public.owns_cell(cell_id) and read_at is null);
+drop policy if exists dms_send on public.dms;
+create policy dms_send on public.dms for insert to authenticated with check (
+  from_id = auth.uid() and public.is_player() and to_id <> auth.uid()
+  and exists (select 1 from public.profiles t where t.id = to_id and t.role in ('disciple','leader','admin')));
+drop policy if exists vila_live_read on realtime.messages;
+create policy vila_live_read on realtime.messages for select to authenticated
+  using (realtime.topic() = 'vila-mapa' and public.is_player());
+drop policy if exists vila_live_send on realtime.messages;
+create policy vila_live_send on realtime.messages for insert to authenticated
+  with check (realtime.topic() = 'vila-mapa' and public.is_player());
+drop policy if exists challenges_read on public.challenges;
+create policy challenges_read on public.challenges for select to authenticated using (public.is_player());
+drop policy if exists challenges_add on public.challenges;
+create policy challenges_add on public.challenges for insert to authenticated with check (author_id = auth.uid() and public.is_player());
+drop policy if exists canswers_read on public.challenge_answers;
+create policy canswers_read on public.challenge_answers for select to authenticated using (public.is_player());
+drop policy if exists canswers_add on public.challenge_answers;
+create policy canswers_add on public.challenge_answers for insert to authenticated with check (
+  user_id = auth.uid() and public.is_player()
+  and not exists (select 1 from public.challenges c where c.id = challenge_id and c.author_id = auth.uid()));
+drop policy if exists mentor_read on public.mentorships;
+create policy mentor_read on public.mentorships for select to authenticated using (public.is_player());
+drop policy if exists goals_read on public.network_goals;
+create policy goals_read on public.network_goals for select to authenticated using (public.is_player());
+create or replace function public.meeting_stats_rows()
+returns table (id uuid, cell_id uuid, day date, present int, visitors int, decisions int, perfect boolean)
+language sql stable security definer set search_path = public as $$
+  select m.id, m.cell_id, m.day, m.present, m.visitors, m.decisions,
+         (m.decisions >= 1 and m.present >= 7 and m.visitors >= 1 and m.offering >= 10)
+  from public.meetings m where public.is_player()
+$$;
+create or replace function public.network_totals(since date)
+returns table (month text, visitantes bigint, decisoes bigint, reunioes bigint, presenca_cultos bigint)
+language sql stable security definer set search_path = public as $$
+  with m as (select to_char(day,'YYYY-MM') as month, sum(visitors) v, sum(decisions) d, count(*) r from public.meetings where day >= since group by 1),
+       a as (select to_char(day,'YYYY-MM') as month, sum(total) t from public.attendance where day >= since group by 1)
+  select coalesce(m.month,a.month), coalesce(m.v,0), coalesce(m.d,0), coalesce(m.r,0), coalesce(a.t,0)
+  from m full join a on a.month = m.month
+  where public.is_player()
+$$;
+create or replace function public.patentes() returns table(user_id uuid, patente text, cell_name text)
+language sql stable security definer set search_path = public as $$
+  with lk as (
+    select x.profile_id uid, c.name cname,
+      case when x.kind = 'lider' then 5
+           when x.cargo = 'colider' then 4
+           when (x.revisao is not null or x.kind = 'lider_treinamento' or x.cargo = 'lt')
+                and (select count(distinct floor((current_date - pr.day) / 7)) from public.presences pr
+                     where pr.pessoa_id = x.id and pr.kind = 'culto' and pr.day >= current_date - 56) >= 6 then 4
+           when x.revisao is not null or x.kind = 'lider_treinamento' or x.cargo = 'lt' then 3
+           when x.accepted or x.kind = 'membro' then 2 else 1 end r
+    from public.pessoas x left join public.cells c on c.id = x.cell_id
+    where x.profile_id is not null and x.active
+  )
+  select p.id,
+    case when exists (select 1 from public.cells c where c.leader_id = p.id) then 'lider'
+         else case coalesce((select max(r) from lk where lk.uid = p.id), 1)
+              when 5 then 'lider' when 4 then 'colider' when 3 then 'lt' when 2 then 'membro' else 'visitante' end end,
+    coalesce((select string_agg(c.name, ', ') from public.cells c where c.leader_id = p.id),
+             (select cname from lk where lk.uid = p.id order by r desc limit 1))
+  from public.profiles p
+  where public.is_player() and p.role in ('disciple','leader','admin');
+$$;
+
+create table if not exists public.cell_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  name text not null check (char_length(name) between 2 and 80),
+  bairro text not null check (char_length(bairro) between 2 and 80),
+  weekday smallint not null check (weekday between 0 and 6),
+  hour text not null check (hour ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  note text check (char_length(note) <= 300),
+  status text not null default 'pendente' check (status in ('pendente','aprovado','recusado')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+);
+create unique index if not exists cell_requests_one_open on public.cell_requests (user_id) where status = 'pendente';
+alter table public.cell_requests enable row level security;
+drop policy if exists creq_read on public.cell_requests;
+create policy creq_read on public.cell_requests for select to authenticated using (user_id = auth.uid() or public.is_admin());
+drop policy if exists creq_add on public.cell_requests;
+create policy creq_add on public.cell_requests for insert to authenticated with check (user_id = auth.uid() and status = 'pendente' and public.is_player());
+drop policy if exists creq_del on public.cell_requests;
+create policy creq_del on public.cell_requests for delete to authenticated using ((user_id = auth.uid() and status = 'pendente') or public.is_admin());
+revoke all on public.cell_requests from anon;
+grant select, insert, delete on public.cell_requests to authenticated;
+create or replace function public.decide_cell_request(req uuid, ok boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.cell_requests;
+begin
+  if not public.is_admin() then raise exception 'Somente administradores'; end if;
+  select * into r from public.cell_requests where id = req and status = 'pendente' for update;
+  if not found then raise exception 'Pedido não encontrado ou já decidido'; end if;
+  if ok then
+    update public.profiles set role = 'leader' where id = r.user_id and role in ('disciple','pending');
+    insert into public.cells (leader_id, name, bairro, weekday, hour) values (r.user_id, r.name, r.bairro, r.weekday, r.hour);
+  end if;
+  update public.cell_requests set status = case when ok then 'aprovado' else 'recusado' end, decided_at = now() where id = req;
+end $$;
+revoke execute on function public.decide_cell_request(uuid, boolean) from public, anon;
+grant execute on function public.decide_cell_request(uuid, boolean) to authenticated;

@@ -89,7 +89,8 @@ with sync_playwright() as pw:
 
     # Visita à célula de outro líder: números sim, fotos não
     assert page.evaluate("vilaDebug.house('Célula Luz')"); wait()
-    assert 'Visitar' in text('#act'); act()
+    assert 'Visitar' in text('#act'); act(); wait(300)
+    assert page.locator('#inDlg[open]').count() and 'Célula Luz' in text('#inTitle'); page.locator('#inActs button', has_text='Detalhes').click(); wait()
     assert text('#placeTitle') == 'Célula Luz' and 'Marcos' in text('#placeText')
     assert page.locator('#placeBody .stats').count() == 1
     assert page.locator('#placeActs').get_by_role('button', name='Ver fotos').count() == 0
@@ -97,7 +98,7 @@ with sync_playwright() as pw:
 
     # Minha célula: registrar reunião com foto
     assert page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait()
-    assert 'Minha célula' in text('#act'); act()
+    assert 'Minha célula' in text('#act'); act(); wait(300); page.locator('#inActs button', has_text='Detalhes').click(); wait()
     page.locator('#placeActs').get_by_role('button', name='Registrar reunião').click()
     page.fill('#mpresent', '15'); page.fill('#mdec', '0'); page.fill('#moffer', '12,50'.replace(',', '.')); page.fill('#mnotes', 'Orar pela família Silva')
     assert page.locator('#mcrit li.ok').count() == 2  # presentes e oferta
@@ -299,13 +300,13 @@ with sync_playwright() as pw:
     # Outro líder não vê observações nem fotos da Ana
     login('marcos@exemplo.com')
     # Marcos visita a casa da Ana e deixa um recado
-    page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act()
+    page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act(); wait(300); page.locator('#inActs button', has_text='Detalhes').click(); wait()
     page.fill('#recado', 'Deus abençoe a reunião de quarta!')
     page.locator('#placeBody').get_by_role('button', name='Enviar recado').click(); wait(400)
     page.locator('#placeActs').get_by_role('button', name='Fechar').click()
     leak = page.evaluate("[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&e.tagName!=='SCRIPT'&&!e.closest('.cellTasks')&&(e.textContent.includes('Orar pela')||e.textContent.includes('Carla Teste')||e.value?.includes?.('Orar pela'))).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+e.closest('[id]')?.id)"); print('LEAK', leak)
     assert not leak, leak
-    page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act()
+    page.evaluate("vilaDebug.house('Célula Sal da Terra')"); wait(); act(); wait(300); page.locator('#inActs button', has_text='Detalhes').click(); wait()
     assert page.locator('#placeActs').get_by_role('button', name='Ver fotos').count() == 0
     assert '15' in text('#placeBody') or 'reuni' in text('#placeBody')
     page.locator('#placeActs').get_by_role('button', name='Fechar').click()
@@ -963,6 +964,20 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    # vida do personagem: fome, comércio, interiores e reativação
+    assert page.evaluate("SHOPS.length") >= 12 and page.evaluate("SHOPS.every(s=>isLand(s.x,s.y))")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.LIFE_TEST=1;active().coinBonus=(active().coinBonus||0)+300;openShopIn(SHOPS.find(s=>s.kind==='lanche'))"); wait(400)
+    assert page.locator('#inDlg[open]').count(); page.locator('#inActs button', has_text='Comer agora').click(); wait(300)
+    assert page.evaluate("active().lastMeal===today()&&hungerState(active())==='ok'")
+    page.evaluate("$('inDlg').close();active().lastMeal=daysAgo(8);hungerTick()"); assert page.evaluate("hungerState(active())") == 'doente'
+    page.evaluate("openShopIn(SHOPS.find(s=>s.kind==='farmacia'))"); wait(300); page.locator('#inActs button', has_text='remédio').click(); wait(300); assert page.evaluate("!active().sick")
+    page.evaluate("$('inDlg').close();active().lastMeal=daysAgo(15);hungerTick()"); wait(300); assert page.evaluate("hungerState(active())") == 'internado' and page.evaluate("dist(nearestHospital(),pl)") < 80
+    page.evaluate("active().lastMeal=daysAgo(31);hungerTick()"); wait(200); assert page.locator('#deadScreen').count()
+    xp0 = page.evaluate("xpOf(active())"); page.evaluate("ME.revive_at=new Date().toISOString();hungerTick()"); wait(300)
+    assert not page.locator('#deadScreen').count() and page.evaluate("hungerState(active())") == 'ok' and page.evaluate("xpOf(active())") <= xp0/2 + 20
+    page.evaluate("window.LIFE_TEST=0;document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    page.evaluate("openHouseIn(N.cells[0])"); wait(300); assert page.locator('#inDlg[open]').count() and 'Detalhes' in text('#inActs'); page.evaluate("$('inDlg').close()")
+    page.evaluate("openDealerIn()"); wait(200); assert 'Concessionária' in text('#inTitle'); page.evaluate("$('inDlg').close()")
     if page.evaluate("myCells().length"):
         page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openHouse(N.cells.find(c=>c.leader_id!==ME.id))"); wait(500)
         assert 'Relatório semanal' in text('#placeBody') and 'Parceiro de Deus' in text('#placeBody')
@@ -977,7 +992,7 @@ with sync_playwright() as pw:
     assert page.evaluate("visitedToday(active(),SOC_PLACES[0].id)")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window._ev=eventToday;eventToday=()=>({k:'chuva',n:'',d:''})")
     assert page.evaluate("floods().length") >= 3 and page.evaluate("floods().every(f=>isCarente(f.area))")
-    page.evaluate("active().umbrella=0;active().coinBonus=(active().coinBonus||0)+100;buyUmbrella();pitchTent()"); assert page.evaluate("active().umbrella===1&&underTent()")
+    page.evaluate("active().umbrella=0;active().coinBonus=(active().coinBonus||0)+100;buyUmbrella();pitchTent()"); assert page.evaluate("active().umbrella===1&&underTent()"), page.evaluate("[active().umbrella,coinsOf(active()),active().spent,active().coinBonus,xpOf(active()),relicCoins(active()),myMeetings().length]")
     page.evaluate("window.CITY_TEST=1"); iso = page.evaluate("isolatedArea()"); assert iso
     page.evaluate("(()=>{const ia=byName[isolatedArea()];const out=areas.find(a=>a.name!==ia.name&&a.city===ia.city&&dist(a.anchor,ia.anchor)<400);teleport(out.anchor.x,out.anchor.y)})()"); wait(200)
     assert page.evaluate("(()=>{const ia=byName[isolatedArea()];return !walkable(ia.anchor.x,ia.anchor.y)})()")

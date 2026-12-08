@@ -962,6 +962,9 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    assert 'Faltam' in text('#xpTxt') or 'prova' in text('#xpTxt')
+    page.evaluate("$('xpBar').click()"); wait(200); assert page.locator('#xpMore').is_visible() and 'XP' in text('#xpMore')
+    page.evaluate("$('xpBar').click()"); wait(200); assert not page.locator('#xpMore').is_visible()
     # telão: setas do louvor; casa da célula com botão do grupo do WhatsApp; título "Célula ..."
     page.evaluate("(()=>{const ad=N.people.find(p=>p.role==='admin');const m=metaOf(ad);m._louvor=['https://youtu.be/v7R_llZZTXY','https://www.youtube.com/watch?v=dQw4w9WgXcQ'];ad.gear=JSON.stringify(m)})()")
     if page.evaluate("louvores().length") == 2:

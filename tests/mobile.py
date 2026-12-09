@@ -974,6 +974,16 @@ with sync_playwright() as pw:
     page.evaluate("window.PARTY_TEST=0")
     li = page.evaluate("(()=>{const p=active();p.lvFloor=45;p.xpv=2;const a=lvInfo(p);return [a.lv,rawLevel(xpOf(p)),!!p.lvFloor,a.held]})()")
     assert li[0] == li[1] and not li[2] and not li[3], li
+    # shopping com 10 lojas, missão que dá item raro+ e outdoors; estádio com placar
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.open=()=>({});const m=mallMission(active());delete active().mallM;openMallIn(m.mall);window._mm=[m.brand.short,Object.values(active().arts||{}).reduce((a,b)=>a+b,0)]"); page.wait_for_timeout(300)
+    assert page.locator('#inPanel .shopGrid button').count() == 10 and page.locator('#inPanel .shopGrid button', has_text='Loja disponível').count() == 7
+    page.locator('#inPanel .shopGrid button', has_text=page.evaluate('window._mm[0]')).click(); page.wait_for_timeout(300)
+    assert page.evaluate("active().mallM?.day===today()&&['raro','epico','lendario'].includes(ART[active().mallM.id].r)"), 'missão do shopping sem item'
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    assert page.evaluate("BILLBOARDS.length") == 6 and page.evaluate("BILLBOARDS.filter(b=>byName[b.area].city==='Pilar').length") == 3
+    page.evaluate("loadMatches(true).then(()=>openStadiumIn(STADIUM))"); page.wait_for_timeout(600)
+    assert 'Rei Pelé' in text('#inTitle') and 'CRB' in text('#inPanel')
+    page.evaluate("$('inDlg').close()")
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1

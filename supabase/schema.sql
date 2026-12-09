@@ -899,3 +899,22 @@ language sql security definer set search_path = public as $$
 $$;
 revoke execute on function public.push_cron_tick() from public, anon, authenticated;
 -- select cron.schedule('vila-push-lembretes', '2 * * * *', 'select public.push_cron_tick()');
+
+-- v21: jogos de CRB e CSA (Estádio Rei Pelé). A função de borda "jogos" grava aqui; o agendador chama de 2 em 2 minutos
+-- (fora de jogo ela só sincroniza a cada 3 horas). Leitura para jogadores.
+create table if not exists public.matches (
+  id text primary key, team text not null, home text not null, away text not null,
+  home_score int, away_score int, kickoff timestamptz not null, league text, venue text,
+  state text not null default 'pre' check (state in ('pre','in','post')), detail text, src text,
+  updated_at timestamptz not null default now()
+);
+create index if not exists matches_kickoff_idx on public.matches(kickoff);
+alter table public.matches enable row level security;
+drop policy if exists matches_read on public.matches;
+create policy matches_read on public.matches for select to authenticated using (public.is_player());
+create table if not exists public.jogos_sync (id int primary key default 1 check (id = 1), last_full timestamptz);
+alter table public.jogos_sync enable row level security;
+revoke all on public.jogos_sync from anon, authenticated;
+insert into public.jogos_sync (id) values (1) on conflict do nothing;
+-- public.jogos_tick() igual a push_cron_tick(), apontando para /functions/v1/jogos;
+-- select cron.schedule('vila-jogos', '*/2 * * * *', 'select public.jogos_tick()');

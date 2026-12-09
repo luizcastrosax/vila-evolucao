@@ -1021,6 +1021,11 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openChapelIn()"); wait(300)
     assert 'Capelinha' in text('#inTitle'); page.evaluate("$('inDlg').close()")
     assert page.evaluate("isLand(CHAPEL.x,CHAPEL.y)") and page.evaluate("CHAPEL.area") == 'Jaraguá'
+    # 5 lojas de itens no mapa (4 Maceió, 1 Pilar)
+    assert page.evaluate("SHOPS.filter(s=>s.kind==='itens').length") == 5 and page.evaluate("SHOPS.filter(s=>s.kind==='itens'&&byName[s.area].city==='Pilar').length") == 1
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().coinBonus=(active().coinBonus||0)+5000;openShopIn(SHOPS.find(s=>s.kind==='itens'))"); wait(300)
+    page.locator('#inPanel .storeGrid button', has_text='Bermuda da Fartura').click(); wait(300); assert page.evaluate("ownedAll().some(i=>i.id==='bfartura')")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1

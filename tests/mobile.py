@@ -980,6 +980,16 @@ with sync_playwright() as pw:
     page.locator('#inPanel .shopGrid button', has_text=page.evaluate('window._mm[0]')).click(); page.wait_for_timeout(300)
     assert page.evaluate("active().mallM?.day===today()&&['raro','epico','lendario'].includes(ART[active().mallM.id].r)"), 'missão do shopping sem item'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    page.evaluate("ME._r=ME.role;ME.role='admin'")
+    page.evaluate("loadStores(true).then(()=>{const o=malls()[0],sl=mallSlots(o),i=[...Array(10).keys()].find(k=>!sl[k]);window._slot=i;openStoreEditor(o,i,null)})"); page.wait_for_timeout(500)
+    page.set_input_files('#placeBody input[type=file]', '/tmp/logo_teste.png'); page.wait_for_timeout(500)
+    ins = page.locator('#placeBody .storeEd input:not([type=file]):not([type=checkbox])')
+    ins.nth(0).fill('Doce Sabor Teste'); ins.nth(1).fill('Confeitaria'); ins.nth(2).fill('@docesabor.teste')
+    page.locator('#placeActs button, #placeDlg button', has_text='Acrescentar loja').first.click(); page.wait_for_timeout(800)
+    assert page.evaluate("STORES.some(s=>s.ig==='docesabor.teste')&&BILLBOARDS.filter(b=>b.b.ig==='docesabor.teste').length===2"), page.evaluate("[STORES.length,BILLBOARDS.length]")
+    assert page.evaluate("mallSlots(malls()[0])[window._slot]?.ig")=='docesabor.teste'
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());const s=STORES.find(s=>s.ig==='docesabor.teste');net.delStore(s.id).then(()=>loadStores(true))"); page.wait_for_timeout(400)
+    page.evaluate("ME.role=ME._r")
     assert page.evaluate("BILLBOARDS.length") == 6 and page.evaluate("BILLBOARDS.filter(b=>byName[b.area].city==='Pilar').length") == 3
     page.evaluate("loadMatches(true).then(()=>openStadiumIn(STADIUM))"); page.wait_for_timeout(600)
     assert 'Rei Pelé' in text('#inTitle') and 'CRB' in text('#inPanel')

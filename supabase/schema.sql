@@ -918,3 +918,28 @@ revoke all on public.jogos_sync from anon, authenticated;
 insert into public.jogos_sync (id) values (1) on conflict do nothing;
 -- public.jogos_tick() igual a push_cron_tick(), apontando para /functions/v1/jogos;
 -- select cron.schedule('vila-jogos', '*/2 * * * *', 'select public.jogos_tick()');
+
+-- v22: lojas parceiras dos shoppings (editadas só pelo administrador no jogo; geram 2 outdoors cada).
+create table if not exists public.stores (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 2 and 60),
+  segment text check (char_length(segment) <= 40),
+  ig text not null check (ig ~ '^[A-Za-z0-9._]{1,30}$'),
+  logo text check (char_length(logo) <= 200000),
+  col text not null default '#2f6fb0',
+  bg text not null default '#ffffff',
+  mall_id text,
+  slot int check (slot between 0 and 9),
+  created_by uuid default auth.uid() references public.profiles on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.stores enable row level security;
+drop policy if exists stores_read on public.stores;
+create policy stores_read on public.stores for select to authenticated using (public.is_player());
+drop policy if exists stores_admin_ins on public.stores;
+create policy stores_admin_ins on public.stores for insert to authenticated with check (public.is_admin());
+drop policy if exists stores_admin_upd on public.stores;
+create policy stores_admin_upd on public.stores for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists stores_admin_del on public.stores;
+create policy stores_admin_del on public.stores for delete to authenticated using (public.is_admin());

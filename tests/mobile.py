@@ -1014,6 +1014,9 @@ with sync_playwright() as pw:
     page.evaluate("delete active().photos;lmPhoto(landmarks.find(o=>o.id==='porto'))"); assert page.evaluate("active().photos.porto===today()")
     assert page.evaluate("landmarks.filter(o=>!['mall','stadium'].includes(o.kind)).every(o=>LM_ACT[o.kind])")
     page.evaluate("$('inDlg').close()")
+    # itens da loja com habilidade (raro, épico, lendário)
+    assert page.evaluate("SHOP.filter(i=>i.sk||i.rar).length") >= 20 and page.evaluate("skDesc(ITEMS.bboaz)").startswith('+7 moedas')
+    assert page.evaluate("findList('fort').length") == 3
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1

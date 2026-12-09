@@ -1026,6 +1026,7 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().coinBonus=(active().coinBonus||0)+5000;openShopIn(SHOPS.find(s=>s.kind==='itens'))"); wait(300)
     page.locator('#inPanel .storeGrid button', has_text='Bermuda da Fartura').click(); wait(300); assert page.evaluate("ownedAll().some(i=>i.id==='bfartura')")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    assert 1 <= page.evaluate("fortStars()") <= 5 and page.evaluate("PRINC_ITEMS.every(i=>!SHOP.some(s=>s.id===i.id)&&ITEMS[i.id].kind==='Troféu')")
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1

@@ -969,6 +969,8 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
+    assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1
     page.locator('#placeBody .zapRow button', has_text='💬').first.click(); wait(200); assert page.locator('#placeBody button', has_text='Em qual bairro').count()
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
@@ -979,7 +981,7 @@ with sync_playwright() as pw:
     page.locator('#inPanel .itGrid').first.locator('button').first.click(); wait(200); assert page.evaluate("bagCount(active())") == 11
     page.locator('#inPanel .itGrid').nth(1).locator('button').first.click(); wait(200); assert page.evaluate("bagCount(active())") == 12
     page.evaluate("$('inDlg').close();active().coinBonus=(active().coinBonus||0)+500;openShopIn(SHOPS.find(s=>s.kind==='super'))"); wait(300)
-    page.locator('#inActs button', has_text='Mochila média').click(); wait(200); assert page.evaluate("bagCap(active())") == 20
+    page.locator('#inPanel button', has_text='Mochila média').click(); wait(200); assert page.evaluate("bagCap(active())") == 20
     page.evaluate("$('inDlg').close()")
     # histórias vivas: dons, moradores com memória, companheiro, investigação e a praça depois da chuva
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDons()"); wait(150); page.locator('#placeBody button', has_text='Escolher').first.click(); wait(150); assert page.evaluate("!!active().dom")
@@ -1017,15 +1019,41 @@ with sync_playwright() as pw:
     # vida do personagem: fome, comércio, interiores e reativação
     assert page.evaluate("SHOPS.length") >= 12 and page.evaluate("SHOPS.every(s=>isLand(s.x,s.y))")
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.LIFE_TEST=1;active().coinBonus=(active().coinBonus||0)+300;openShopIn(SHOPS.find(s=>s.kind==='lanche'))"); wait(400)
-    assert page.locator('#inDlg[open]').count(); page.locator('#inActs button', has_text='Comer agora').click(); wait(300)
+    assert page.locator('#inDlg[open]').count(); page.locator('#inPanel button', has_text='X-tudo').click(); wait(300)
     assert page.evaluate("active().lastMeal===today()&&hungerState(active())==='ok'")
     page.evaluate("$('inDlg').close();active().lastMeal=daysAgo(8);hungerTick()"); assert page.evaluate("hungerState(active())") == 'doente'
-    page.evaluate("openShopIn(SHOPS.find(s=>s.kind==='farmacia'))"); wait(300); page.locator('#inActs button', has_text='remédio').click(); wait(300); assert page.evaluate("!active().sick")
+    page.evaluate("openShopIn(SHOPS.find(s=>s.kind==='farmacia'))"); wait(300); page.locator('#inPanel button', has_text='Remédio').first.click(); wait(300); assert page.evaluate("!active().sick")
     page.evaluate("$('inDlg').close();active().lastMeal=daysAgo(15);hungerTick()"); wait(300); assert page.evaluate("hungerState(active())") == 'internado' and page.evaluate("dist(nearestHospital(),pl)") < 80
     page.evaluate("active().lastMeal=daysAgo(31);hungerTick()"); wait(200); assert page.locator('#deadScreen').count()
     xp0 = page.evaluate("xpOf(active())"); page.evaluate("ME.revive_at=new Date().toISOString();hungerTick()"); wait(300)
     assert not page.locator('#deadScreen').count() and page.evaluate("hungerState(active())") == 'ok' and page.evaluate("xpOf(active())") <= xp0/2 + 20
     page.evaluate("window.LIFE_TEST=0;document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    # mercadorias individuais: lanche come na hora (barriga 1+1), mercado vai para a mochila com validade
+    page.evaluate("active().coinBonus=(active().coinBonus||0)+500;active().belly=null;active().lastMeal=daysAgo(1);window.LIFE_TEST=1;openShopIn(SHOPS.find(s=>s.kind==='lanche'))"); wait(300)
+    page.locator('#inPanel button', has_text='Coxinha').click(); wait(150); assert page.evaluate("active().belly.n===1&&active().lastMeal!==today()")
+    page.locator('#inPanel button', has_text='Suco').click(); wait(150); assert page.evaluate("active().lastMeal===today()")
+    page.evaluate("$('inDlg').close();openShopIn(SHOPS.find(s=>s.kind==='super'))"); wait(300)
+    page.locator('#inPanel button', has_text='Banana').first.click(); wait(150); page.locator('#inPanel button', has_text='Flores').first.click(); wait(150)
+    assert page.evaluate("bag(active()).banana>=1&&active().gexp.banana.length>=1&&bag(active()).flores>=1")
+    page.evaluate("active().gexp.banana=active().gexp.banana.map(()=>daysAgo(1));goodsExpire(active())"); assert page.evaluate("!bag(active()).banana&&!active().gexp.banana")
+    page.evaluate("$('inDlg').close();openShopIn(SHOPS.find(s=>s.kind==='super'))"); wait(200); page.locator('#inPanel button', has_text='Biscoito').first.click(); wait(150)
+    page.evaluate("active().belly=null;active().lastMeal=daysAgo(1);eatGood('biscoito')"); assert page.evaluate("active().belly.n===1")
+    page.evaluate("$('inDlg').close();openDepotIn()"); wait(300); page.locator('#inPanel .itGrid button', has_text='Flores').first.click(); wait(150); assert page.evaluate("active().stash.flores>=1&&!bag(active()).flores")
+    page.locator('#inPanel .itGrid button', has_text='Flores').last.click(); wait(150); assert page.evaluate("bag(active()).flores>=1")
+    # hospital com leitos, horários e UTI que exige álcool em gel
+    page.evaluate("$('inDlg').close();window.VISIT_HOUR=3;active().bedV={};openSocIn(SOC_PLACES.find(s=>s.persona==='paciente'))"); wait(300)
+    assert page.locator('#inPanel .bedRow').count() == 4 and page.locator('#inPanel .bedRow button', has_text='🔒').count() == 4
+    page.evaluate("$('inDlg').close();window.VISIT_HOUR=15;delete bag(active()).gel;openSocIn(SOC_PLACES.find(s=>s.persona==='paciente'))"); wait(300)
+    page.locator('#inPanel .bedRow', has_text='UTI').locator('button').click(); wait(200); assert page.locator('#inDlg[open]').count(), 'UTI sem gel não pode abrir'
+    page.evaluate("goodAdd(active(),'gel')"); page.locator('#inPanel .bedRow', has_text='UTI').locator('button').click(); wait(400)
+    assert page.locator('#quiz[open]').count() and 'UTI' in page.evaluate("$('quizKind').textContent") and page.evaluate("!bag(active()).gel")
+    for k in range(2):
+        right = page.evaluate('vilaDebug.answer()'); page.locator('#options button').filter(has_text=right[:40]).first.click(); wait(250)
+        if k == 0: page.click('#next'); wait(250)
+    assert page.evaluate("Object.keys(active().bedV).some(k=>k.endsWith(':uti'))"), 'visita da UTI não registrada'
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.VISIT_HOUR=10;openSocIn(SOC_PLACES.find(s=>s.persona==='idoso'))"); wait(300); assert page.locator('#inPanel .bedRow').count() == 4 and page.locator('#inPanel .bedRow button', has_text='Visitar').count() == 4
+    page.evaluate("$('inDlg').close();openSocIn(SOC_PLACES.find(s=>s.persona==='preso'))"); wait(300); assert page.locator('#inPanel .bedRow').count() == 3
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.VISIT_HOUR=undefined;window.LIFE_TEST=0;active().bedV={}")
     page.evaluate("openHouseIn(N.cells[0])"); wait(300); assert page.locator('#inDlg[open]').count() and 'Detalhes' in text('#inActs'); page.evaluate("$('inDlg').close()")
     page.evaluate("openDealerIn()"); wait(200); assert 'Concessionária' in text('#inTitle'); page.evaluate("$('inDlg').close()")
     if page.evaluate("myCells().length"):

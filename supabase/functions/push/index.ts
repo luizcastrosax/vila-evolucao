@@ -20,9 +20,66 @@ async function vapid() {
   return d2!;
 }
 
+const ROLE: Record<string, string> = { leader: 'do líder', admin: 'do líder', disciple: 'do discípulo' };
+const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+async function sendTo(userId: string, payload: Record<string, unknown>) {
+  const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth').eq('user_id', userId);
+  let sent = 0;
+  for (const s of subs || []) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 6 * 3600, urgency: 'high' });
+      sent++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint);
+    }
+  }
+  return sent;
+}
+// grava a chave de envio uma vez só (evita aviso repetido se o agendador rodar duas vezes)
+async function once(k: string) {
+  const { error } = await admin.from('push_log').insert({ k });
+  return !error;
+}
+
+// Lembretes agendados (de hora em hora, horário de Maceió = UTC-3):
+// 8h no dia da célula: "Hoje é o dia da sua célula"; relatório pendente: 22h do dia da célula e depois 9h, 14h e 20h até preencher.
+async function cron() {
+  const now = new Date(Date.now() - 3 * 3600e3);
+  const h = now.getUTCHours(), dow = now.getUTCDay(), today = now.toISOString().slice(0, 10);
+  const dayMinus = (n: number) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
+  const { data: cells } = await admin.from('cells').select('id,leader_id,name,weekday,hour,created_at');
+  let sent = 0;
+  for (const c of cells || []) {
+    if (h === 8 && c.weekday === dow && await once('dia|' + c.id + '|' + today)) {
+      sent += await sendTo(c.leader_id, { title: '📅 Hoje é o dia da sua célula!', body: c.name + ' · ' + DIAS[c.weekday] + ' às ' + (c.hour || '19:30') + '. Já organizou tudo? Lanche, louvor, palavra e convites 🙌', tag: 'celula-dia', open: 'meet' });
+    }
+    const back = (dow - c.weekday + 7) % 7, last = dayMinus(back);
+    if (back === 0 && h !== 22) continue;
+    if (back !== 0 && ![9, 14, 20].includes(h)) continue;
+    if (Date.parse(c.created_at) > Date.parse(last) + 864e5) continue;
+    const { data: m } = await admin.from('meetings').select('id').eq('cell_id', c.id).gte('day', dayMinus(back + 1)).limit(1);
+    if (m && m.length) continue;
+    if (await once('rel|' + c.id + '|' + today + '|' + h)) {
+      sent += await sendTo(c.leader_id, { title: '📝 Você ainda não preencheu seu relatório de célula', body: c.name + ' · reunião de ' + DIAS[c.weekday] + ' (' + last.split('-').reverse().slice(0, 2).join('/') + '). Toque para registrar: presentes, visitantes e decisões.', tag: 'celula-relatorio', open: 'meet' });
+    }
+  }
+  await admin.from('push_log').delete().lt('sent_at', new Date(Date.now() - 20 * 864e5).toISOString());
+  return sent;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
+    const cs = req.headers.get('x-cron-secret');
+    if (cs) {
+      const { data: sec } = await admin.from('push_cron').select('secret').eq('id', 1).single();
+      if (!sec || sec.secret !== cs) return json({ error: 'Chave inválida' }, 401);
+      const k = await vapid();
+      webpush.setVapidDetails('mailto:vila@evolucao.app', k.public_key, k.private_key);
+      return json({ sent: await cron() });
+    }
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: u } = await admin.auth.getUser(token);
     const me = u?.user;
@@ -34,20 +91,10 @@ Deno.serve(async (req) => {
     const { data: dm } = await admin.from('dms').select('id,from_id,to_id,body,created_at').eq('id', body.dm_id).maybeSingle();
     if (!dm || dm.from_id !== me.id) return json({ error: 'Mensagem não encontrada' }, 404);
     if (Date.now() - Date.parse(dm.created_at) > 5 * 60e3) return json({ sent: 0 });
-    const { data: from } = await admin.from('profiles').select('name').eq('id', me.id).maybeSingle();
-    const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth').eq('user_id', dm.to_id);
+    const { data: from } = await admin.from('profiles').select('name,role').eq('id', me.id).maybeSingle();
     webpush.setVapidDetails('mailto:vila@evolucao.app', keys.public_key, keys.private_key);
-    const payload = JSON.stringify({ title: '💬 ' + (from?.name || 'Vila Evolução'), body: String(dm.body).slice(0, 160), tag: 'dm-' + me.id, chat: me.id });
-    let sent = 0;
-    for (const s of subs || []) {
-      try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400, urgency: 'high' });
-        sent++;
-      } catch (e) {
-        const code = (e as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint);
-      }
-    }
+    const who = (ROLE[from?.role || ''] || 'de') + ' ' + (from?.name || 'alguém da rede');
+    const sent = await sendTo(dm.to_id, { title: '💬 Você tem uma mensagem ' + who, body: String(dm.body).slice(0, 160), tag: 'dm-' + me.id, chat: me.id });
     return json({ sent });
   } catch (e) {
     return json({ error: String((e as Error).message || e) }, 500);

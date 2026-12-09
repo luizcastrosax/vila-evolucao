@@ -38,9 +38,9 @@ self.addEventListener('fetch',event=>{
 /* avisos no celular: mensagens do Zap da Vila */
 self.addEventListener('push',event=>{
   let d={};try{d=event.data?event.data.json():{}}catch(e){d={body:event.data&&event.data.text()}}
-  event.waitUntil(self.registration.showNotification(d.title||'Vila Evolução',{body:d.body||'Você tem uma nova mensagem.',tag:d.tag||'vila',renotify:true,icon:new URL('vila-192.png',base).href,badge:new URL('vila-192.png',base).href,data:{chat:d.chat||''}}));
+  event.waitUntil(self.registration.showNotification(d.title||'Vila Evolução',{body:d.body||'Você tem uma nova mensagem.',tag:d.tag||'vila',renotify:true,icon:new URL('vila-192.png',base).href,badge:new URL('vila-192.png',base).href,data:{chat:d.chat||'',open:d.open||''}}));
 });
 self.addEventListener('notificationclick',event=>{
-  event.notification.close();const chat=event.notification.data&&event.notification.data.chat;
-  event.waitUntil((async()=>{const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of list){if(c.url.startsWith(base)){c.postMessage({vilaChat:chat});return c.focus()}}return self.clients.openWindow(base+(chat?'?chat='+encodeURIComponent(chat):''))})());
+  event.notification.close();const dd=event.notification.data||{},chat=dd.chat,open=dd.open;
+  event.waitUntil((async()=>{const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of list){if(c.url.startsWith(base)){c.postMessage({vilaChat:chat,vilaOpen:open});return c.focus()}}return self.clients.openWindow(base+(chat?'?chat='+encodeURIComponent(chat):open?'?open='+encodeURIComponent(open):''))})());
 });

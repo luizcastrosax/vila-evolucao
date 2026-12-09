@@ -873,3 +873,29 @@ create table if not exists public.push_vapid (
 );
 alter table public.push_vapid enable row level security;
 revoke all on public.push_vapid from anon, authenticated;
+
+-- v20: lembretes agendados no celular (dia da célula às 8h; relatório pendente às 22h do dia e depois 9h, 14h e 20h até preencher).
+-- pg_cron chama a função de borda "push" de hora em hora com uma chave interna (push_cron.secret, sem acesso público).
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+create table if not exists public.push_cron (
+  id int primary key default 1 check (id = 1),
+  secret text not null default encode(extensions.gen_random_bytes(24), 'hex')
+);
+alter table public.push_cron enable row level security;
+revoke all on public.push_cron from anon, authenticated;
+insert into public.push_cron (id) values (1) on conflict do nothing;
+create table if not exists public.push_log (k text primary key, sent_at timestamptz not null default now());
+alter table public.push_log enable row level security;
+revoke all on public.push_log from anon, authenticated;
+create or replace function public.push_cron_tick() returns bigint
+language sql security definer set search_path = public as $$
+  select net.http_post(
+    url := 'https://tyxunpswfzolqypfbggs.supabase.co/functions/v1/push',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || '<CHAVE ANON PÚBLICA DO config.js>',
+      'x-cron-secret', (select secret from public.push_cron where id = 1)),
+    body := '{"action":"cron"}'::jsonb, timeout_milliseconds := 20000);
+$$;
+revoke execute on function public.push_cron_tick() from public, anon, authenticated;
+-- select cron.schedule('vila-push-lembretes', '2 * * * *', 'select public.push_cron_tick()');

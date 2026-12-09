@@ -37,7 +37,9 @@ with sync_playwright() as pw:
     page.click('#startBtn'); page.fill('#aemail', 'admin@exemplo.com'); page.fill('#apass', 'demo123'); page.click('#authGo'); page.wait_for_timeout(600)
     page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()'), 'minimapa'
     rb = page.locator('#radar').bounding_box(); assert rb['x'] + rb['width'] <= vw[0] and rb['width'] > 80
-    page.click('#radar'); page.wait_for_timeout(300); assert not page.evaluate('vilaDebug.radar()'); page.click('#wideBack'); page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()')
+    page.click('#radar'); page.wait_for_timeout(300); assert not page.evaluate('vilaDebug.radar()'); page.evaluate("WZ.cx=CHURCH.x;WZ.cy=CHURCH.y;wzSet(4)"); page.wait_for_timeout(600); assert page.evaluate("WZ.z") == 4 and page.evaluate("WIDE_HITS.length") > 3, page.evaluate("WIDE_HITS.length")
+    page.evaluate("WIDE_HITS[0].fn()"); page.wait_for_timeout(200); assert page.locator('#placeActs button', has_text='Seta até lá').count(); page.evaluate("$('placeDlg').close()")
+    page.click('#wideBack'); page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()')
     page.click('#wide'); page.wait_for_timeout(300); assert 'Encontrar lugares' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .findRow').count() >= 3
     page.locator('#placeBody .findChips button', has_text='Farmácia').click(); page.wait_for_timeout(300); page.locator('#placeBody .findRow button', has_text='Seta').first.click(); page.wait_for_timeout(300)
     assert page.evaluate("active().guidePt&&/Farmácia/.test(active().guidePt.name)"); page.evaluate("active().guidePt=null")

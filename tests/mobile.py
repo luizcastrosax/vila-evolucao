@@ -861,6 +861,7 @@ with sync_playwright() as pw:
     page.evaluate("teleport(GTA.pts.B.x,GTA.pts.B.y);GTA.run.x=pl.x+5;GTA.run.y=pl.y"); wait(700); assert page.evaluate('GTA.m') is None and 'cumprida' in text('#placeKind').lower()
     page.evaluate("$('placeDlg').close();gtaStart(STORY.find(m=>m.id==='vigilia'))"); wait(200); page.locator('#placeActs button', has_text='Aceitar').click(); wait(200)
     page.evaluate("teleport(GTA.pts.A.x,GTA.pts.A.y)"); wait(600); assert page.evaluate('GTA.m.steps[GTA.i].t') == 'stay'
+    assert page.evaluate('GTA.until') == 0, 'etapa de ficar no círculo não deve ter cronômetro'
     page.evaluate("GTA.stayAcc=29.8"); wait(700); assert page.evaluate('GTA.m.steps[GTA.i].to') == 'church'
     page.evaluate("gtaEnd(false,'teste');$('placeDlg').close()")
     # GTA 2: celular, chamado, corrida, série, segredos, garagem/van, estatísticas, evento, fortaleza, casa personalizada

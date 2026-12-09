@@ -58,10 +58,12 @@ with sync_playwright() as pw:
     st = lambda: page.evaluate('vilaDebug.state()')
     click, text = page.click, page.inner_text
     def act():
+        lab = page.inner_text('#act').split(' ', 1)[-1][:10]
         page.locator('#act').click(force=True)  # o botão pulsa; force evita esperar a animação
         page.wait_for_timeout(120)
         if page.locator('#placeDlg[open]').count() and 'mais de uma' in page.inner_text('#placeKind').lower():
-            page.locator('#placeBody button').first.click()
+            b = page.locator('#placeBody button', has_text=lab)
+            (b.first if b.count() else page.locator('#placeBody button').first).click()
     wait = lambda ms=300: page.wait_for_timeout(ms)
 
     def login(email, pw='demo123'):
@@ -486,7 +488,7 @@ with sync_playwright() as pw:
     # Marcos da cidade (cartões-postais)
     assert len(page.evaluate('vilaDebug.landmarks()')) >= 30 and all(x['area'] for x in page.evaluate('vilaDebug.landmarks()'))
     xl = st()['xp']; page.evaluate("vilaDebug.goLandmark('roda')"); wait(500); assert 'Roda Maceió' in text('#act'), text('#act'); act(); wait(300)
-    assert 'Roda Maceió' in text('#placeTitle') and re.search(r'1/3[0-2]', text('#placeKind')), text('#placeKind'); page.keyboard.press('Escape'); wait(200)
+    assert page.locator('#inDlg[open]').count() and 'Roda Maceió' in text('#inTitle') and re.search(r'1/3[0-2]', text('#toasts')), text('#toasts'); page.evaluate("$('inDlg').close()"); wait(200)
     assert st()['xp'] >= xl + 10 and re.search(r'Cartões-postais · 1/3[0-2]', text('#postTitle'))
     # Desafio do bairro: conquistar exige vencer um treino de evangelismo (bairro da célula já vem conquistado)
     page.evaluate('vilaDebug.setAuto(false)')
@@ -1003,6 +1005,13 @@ with sync_playwright() as pw:
     assert page.evaluate("ownedAll().some(i=>i.id==='lvg2')") and page.evaluate("skillLv({...active()},'vel')") >= 0
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     assert page.evaluate("(()=>{for(let w=0;w<20;w++){let n=0;for(let k=0;k<7;k++){const d=new Date('2026-12-07T12:00:00');d.setDate(d.getDate()+w*7+k);if(cruiseOn(d.toISOString().slice(0,10)))n++}if(n<2)return false}return true})()"), 'menos de 2 cruzeiros na semana'
+    # pontos turísticos por dentro: cada um abre uma cena com experiência e foto
+    for lid in ['roda','cadeira','aviao','artesanato','catedral','porto']:
+        page.evaluate(f"document.querySelectorAll('dialog[open]').forEach(d=>d.close());openLandmarkIn(landmarks.find(o=>o.id==='{lid}'))"); wait(150)
+        assert page.locator('#inDlg[open]').count() and page.locator('#inActs button').count() >= 3
+    page.evaluate("delete active().photos;lmPhoto(landmarks.find(o=>o.id==='porto'))"); assert page.evaluate("active().photos.porto===today()")
+    assert page.evaluate("landmarks.filter(o=>!['mall','stadium'].includes(o.kind)).every(o=>LM_ACT[o.kind])")
+    page.evaluate("$('inDlg').close()")
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1

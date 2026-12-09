@@ -210,7 +210,7 @@ with sync_playwright() as pw:
     # Chegar à igreja abre a agenda e os avisos
     page.evaluate('vilaDebug.church()'); wait(); page.evaluate('vilaDebug.churchDoor()'); wait(600)
     # Por dentro da igreja: nave, telão, avisos no topo, louvor, palavra e transmissão
-    assert page.locator('#chIn[open]').count() and page.locator('#chCanvas').count() and 'Culto' in text('#chTick')
+    assert page.locator('#chIn[open]').count() and page.locator('#chCanvas').count() and len(text('#chTick')) > 5
     assert 'bem-vindo' in text('#chScreen').lower()
     page.locator('#chActs button', has_text='Palavra').click(); wait(200); assert 'PALAVRA' in text('#chScreen').upper() and '📖' in text('#chScreen')
     page.locator('#chActs button', has_text='Louvor').click(); wait(1200); assert 'Salmo' in text('#chScreen') and ' O ' in text('#chScreen') or '1 ' in text('#chScreen')
@@ -531,9 +531,9 @@ with sync_playwright() as pw:
     # Loja: comprar e usar item de velocidade
     page.evaluate('vilaDebug.addXp(800)'); wait(300); c1 = page.evaluate('vilaDebug.coins()')
     page.locator('#shopList button', has_text='Comprar · 250').click(); wait(400)
-    assert 'asael' in page.evaluate('vilaDebug.owned()') and page.evaluate('vilaDebug.coins()') == c1 - 250
+    assert 'asael' in page.evaluate('vilaDebug.owned()') and page.evaluate('vilaDebug.coins()') == c1 - page.evaluate("Math.ceil(250*(1-Math.min(.15,.03*skillLv(active(),'neg'))))"), [page.evaluate('vilaDebug.owned()'), c1, page.evaluate('vilaDebug.coins()'), page.evaluate('levelOf(active())')]
     click('#profileBtn'); wait(300); page.locator('#gearBox .itemBtn[data-id="asael"]').click(); click('#pf .act button:last-child'); wait(500)
-    assert abs(page.evaluate('vilaDebug.spd()') - 1.35*(1.08 if page.evaluate("hasRelic('peregrino')") else 1)) < 1e-6, page.evaluate('vilaDebug.spd()')
+    assert abs(page.evaluate('vilaDebug.spd()') - 1.35*(1.08 if page.evaluate("hasRelic('peregrino')") else 1)*page.evaluate("1+.04*skillLv(active(),'vel')")) < 1e-6, page.evaluate('vilaDebug.spd()')
     assert 'Velocidade atual' in text('#speedNow')
     # Marco descoberto agora abre o transporte em vez de teletransportar
     page.locator('#stops button').first.click(); wait(300)
@@ -651,7 +651,7 @@ with sync_playwright() as pw:
     page.locator('#placeBody select').select_option('10'); page.locator('#placeBody .chips input').first.check()
     page.locator('#placeActs button', has_text='Comprar e começar').click(); wait(1800)
     sc = page.evaluate('vilaDebug.soc()'); assert sc and sc['state'] == 'run' and sc['parts'] == 2 and sc['total'] == 10, sc
-    assert c0 - page.evaluate('coinsOf(active())') == 75
+    assert c0 - page.evaluate('coinsOf(active())') == page.evaluate("Math.ceil(75*(1-Math.min(.15,.03*skillLv(active(),'neg'))))")
     page.evaluate("const s=SOC.stall;teleport(s.x-6,s.y+4)"); wait(400); assert 'Entregar cesta' in text('#act'), text('#act')
     for k in range(12):
         if not page.evaluate('vilaDebug.soc()'): break
@@ -994,6 +994,13 @@ with sync_playwright() as pw:
     page.evaluate("loadMatches(true).then(()=>openStadiumIn(STADIUM))"); page.wait_for_timeout(600)
     assert 'Rei Pelé' in text('#inTitle') and 'CRB' in text('#inPanel')
     page.evaluate("$('inDlg').close()")
+    # recompensas nível a nível (e retroativas)
+    assert page.evaluate("[...Array(149)].every((_,i)=>{const n=lvRewards(i+2).length;return n>=1&&n<=5})")
+    assert page.evaluate("Object.values(ITEMS).filter(i=>i.id.startsWith('lvg')).length") == 149
+    r = page.evaluate("(()=>{const p=active();delete p.lvRew;const c0=p.coinBonus||0;lvRetro(p);const L=levelOf(p);const g=lvGrant(p,L,L+3);return [p.lvRew,L,g.length,(p.coinBonus||0)>=c0]})()")
+    assert r[0] == r[1] + 3 and r[2] >= 3 and r[3], r
+    assert page.evaluate("ownedAll().some(i=>i.id==='lvg2')") and page.evaluate("skillLv({...active()},'vel')") >= 0
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1

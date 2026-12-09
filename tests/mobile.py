@@ -54,7 +54,11 @@ with sync_playwright() as pw:
     page.goto(url + '/?classic=1&auto=1')
     st = lambda: page.evaluate('vilaDebug.state()')
     click, text = page.click, page.inner_text
-    act = lambda: page.locator('#act').click(force=True)  # o botão pulsa; force evita esperar a animação
+    def act():
+        page.locator('#act').click(force=True)  # o botão pulsa; force evita esperar a animação
+        page.wait_for_timeout(120)
+        if page.locator('#placeDlg[open]').count() and 'mais de uma' in page.inner_text('#placeKind').lower():
+            page.locator('#placeBody button').first.click()
     wait = lambda ms=300: page.wait_for_timeout(ms)
 
     def login(email, pw='demo123'):
@@ -965,6 +969,15 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    # depósito com itens e mochila com capacidade
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());(()=>{const p=active();p.arts={};p.stash={};p.bagCap=12;artGive(p,ARTS[0].id,10);artGive(p,ARTS[1].id,5)})()")
+    assert page.evaluate("bagCount(active())") == 12 and page.evaluate("active().stash[ARTS[1].id]") == 3
+    page.evaluate("openDepotIn()"); wait(300); assert page.locator('#inPanel .itGrid button').count() >= 3 and '12/12' in text('#inPanel')
+    page.locator('#inPanel .itGrid').first.locator('button').first.click(); wait(200); assert page.evaluate("bagCount(active())") == 11
+    page.locator('#inPanel .itGrid').nth(1).locator('button').first.click(); wait(200); assert page.evaluate("bagCount(active())") == 12
+    page.evaluate("$('inDlg').close();active().coinBonus=(active().coinBonus||0)+500;openShopIn(SHOPS.find(s=>s.kind==='super'))"); wait(300)
+    page.locator('#inActs button', has_text='Mochila média').click(); wait(200); assert page.evaluate("bagCap(active())") == 20
+    page.evaluate("$('inDlg').close()")
     # histórias vivas: dons, moradores com memória, companheiro, investigação e a praça depois da chuva
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDons()"); wait(150); page.locator('#placeBody button', has_text='Escolher').first.click(); wait(150); assert page.evaluate("!!active().dom")
     page.evaluate("(()=>{const r=RESID[0];openResident(r)})()"); wait(150); page.locator('#placeActs button', has_text='Me apresentar').click(); wait(150)

@@ -37,7 +37,10 @@ with sync_playwright() as pw:
     page.click('#startBtn'); page.fill('#aemail', 'admin@exemplo.com'); page.fill('#apass', 'demo123'); page.click('#authGo'); page.wait_for_timeout(600)
     page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()'), 'minimapa'
     rb = page.locator('#radar').bounding_box(); assert rb['x'] + rb['width'] <= vw[0] and rb['width'] > 80
-    page.click('#radar'); page.wait_for_timeout(300); assert not page.evaluate('vilaDebug.radar()'); page.click('#wide'); page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()')
+    page.click('#radar'); page.wait_for_timeout(300); assert not page.evaluate('vilaDebug.radar()'); page.click('#wideBack'); page.wait_for_timeout(300); assert page.evaluate('vilaDebug.radar()')
+    page.click('#wide'); page.wait_for_timeout(300); assert 'Encontrar lugares' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .findRow').count() >= 3
+    page.locator('#placeBody .findChips button', has_text='Farmácia').click(); page.wait_for_timeout(300); page.locator('#placeBody .findRow button', has_text='Seta').first.click(); page.wait_for_timeout(300)
+    assert page.evaluate("active().guidePt&&/Farmácia/.test(active().guidePt.name)"); page.evaluate("active().guidePt=null")
     lab = [page.get_attribute('#somBtn', 'aria-label')]
     for _ in range(3): page.click('#somBtn'); page.wait_for_timeout(120); lab.append(page.get_attribute('#somBtn', 'aria-label'))
     assert lab[0] == lab[3] and len(set(lab)) == 3, lab

@@ -1002,6 +1002,7 @@ with sync_playwright() as pw:
     assert r[0] == r[1] + 3 and r[2] >= 3 and r[3], r
     assert page.evaluate("ownedAll().some(i=>i.id==='lvg2')") and page.evaluate("skillLv({...active()},'vel')") >= 0
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    assert page.evaluate("(()=>{for(let w=0;w<20;w++){let n=0;for(let k=0;k<7;k++){const d=new Date('2026-12-07T12:00:00');d.setDate(d.getDate()+w*7+k);if(cruiseOn(d.toISOString().slice(0,10)))n++}if(n<2)return false}return true})()"), 'menos de 2 cruzeiros na semana'
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1

@@ -845,3 +845,31 @@ begin
 end $$;
 revoke execute on function public.admin_revive(uuid) from public, anon;
 grant execute on function public.admin_revive(uuid) to authenticated;
+
+-- v19: avisos no celular (Web Push) do Zap da Vila. A função de borda "push" gera o par VAPID na primeira chamada
+-- e guarda em push_vapid (sem acesso para anon/authenticated); cada aparelho registra sua inscrição em push_subs.
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user_idx on public.push_subs(user_id);
+alter table public.push_subs enable row level security;
+drop policy if exists push_subs_own_select on public.push_subs;
+create policy push_subs_own_select on public.push_subs for select to authenticated using (user_id = auth.uid());
+drop policy if exists push_subs_own_insert on public.push_subs;
+create policy push_subs_own_insert on public.push_subs for insert to authenticated with check (user_id = auth.uid() and public.is_player());
+drop policy if exists push_subs_own_update on public.push_subs;
+create policy push_subs_own_update on public.push_subs for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists push_subs_own_delete on public.push_subs;
+create policy push_subs_own_delete on public.push_subs for delete to authenticated using (user_id = auth.uid());
+create table if not exists public.push_vapid (
+  id int primary key default 1 check (id = 1),
+  public_key text not null,
+  private_key text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_vapid enable row level security;
+revoke all on public.push_vapid from anon, authenticated;

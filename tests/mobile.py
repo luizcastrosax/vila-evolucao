@@ -972,9 +972,11 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    li = page.evaluate("(()=>{const p=active();p.lvFloor=45;p.xpv=2;const a=lvInfo(p);return [a.lv,rawLevel(xpOf(p)),!!p.lvFloor,a.held]})()")
+    assert li[0] == li[1] and not li[2] and not li[3], li
     page.evaluate("ONLINE_SEEN.clear();const pp=N.people.find(x=>x.id!==ME.id&&['leader','admin','disciple'].includes(x.role));const o=otherOf(pp.id);o.online=true;o.has=true;o.x=pl.x;o.y=pl.y;LIVE.online.add(pp.id);onlineAlert(pp.id);window._onl=pp.name"); wait(1500)
     assert 'entrou no jogo' in page.evaluate("document.body.innerText"), 'aviso de online não apareceu'
-    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1 and page.locator('#placeBody button', has_text='Receber avisos').count() == 1
     page.locator('#placeBody .zapRow button', has_text='💬').first.click(); wait(200); assert page.locator('#placeBody button', has_text='Em qual bairro').count()
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     # depósito com itens e mochila com capacidade

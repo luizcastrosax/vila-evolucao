@@ -834,3 +834,14 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.cell_report(uuid) from public, anon;
 grant execute on function public.cell_report(uuid) to authenticated;
+
+-- v18: reativação pelo admin (fome/inatividade)
+alter table public.profiles add column if not exists revive_at timestamptz;
+create or replace function public.admin_revive(target uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Somente administradores'; end if;
+  update public.profiles set revive_at = now() where id = target;
+end $$;
+revoke execute on function public.admin_revive(uuid) from public, anon;
+grant execute on function public.admin_revive(uuid) to authenticated;

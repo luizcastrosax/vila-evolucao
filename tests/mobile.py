@@ -969,6 +969,9 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[];window.PARTY_TEST=1;party('🎉','Teste de festa','ok')"); wait(300)
     assert page.locator('.party').count() == 1 and 'Teste de festa' in text('.party'); page.locator('.party').click(); wait(300); assert page.locator('.party').count() == 0
     page.evaluate("window.PARTY_TEST=0")
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());openZap()"); wait(200); assert 'Zap da Vila' in page.evaluate("$('placeKind').textContent") and page.locator('#placeBody .zapRow').count() >= 1
+    page.locator('#placeBody .zapRow button', has_text='💬').first.click(); wait(200); assert page.locator('#placeBody button', has_text='Em qual bairro').count()
+    page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     # depósito com itens e mochila com capacidade
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());(()=>{const p=active();p.arts={};p.stash={};p.bagCap=12;artGive(p,ARTS[0].id,10);artGive(p,ARTS[1].id,5)})()")
     assert page.evaluate("bagCount(active())") == 12 and page.evaluate("active().stash[ARTS[1].id]") == 3

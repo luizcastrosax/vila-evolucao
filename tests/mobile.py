@@ -1019,6 +1019,7 @@ with sync_playwright() as pw:
     page.evaluate("window.CITY_TEST=1;STORM={areas:new Set(['Centro']),until:Date.now()+60000}"); assert page.evaluate("braskemClosed()")
     page.evaluate("(()=>{const a=byName['Farol']||byName['Centro'];teleport(a.anchor.x,a.anchor.y)})()"); wait(100)
     assert page.evaluate("(()=>{const b=byName[BRASKEM[0]];return !walkable(b.anchor.x,b.anchor.y)||BRASKEM.includes(cur.name)})()")
+    assert page.evaluate("(()=>{window.CITY_TEST=1;STORM={areas:new Set(['Pinheiro']),until:Date.now()+150000,heavy:1};const c=closedAreas();return c.has('Pinheiro')&&edgePts(byName['Pinheiro']).length>=4})()")
     page.evaluate("STORM=null;window.CITY_TEST=0")
     assert page.evaluate("artSpots(active()).some(s=>byName[s.place]?.city==='Pilar')")
     # vida do personagem: fome, comércio, interiores e reativação

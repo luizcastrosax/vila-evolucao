@@ -1,6 +1,6 @@
-const hashes={"vila-offline.html": "351ce0c12dfaa95445e2ff0df1cdc166b92097fa14e4469aa7008b94d0b97f41", "vila-192.png": "d36bac739aea2da1d3892c7108dcde502e227199f4e3ba77e063518d786d7f0f", "vila-512.png": "9c41f3fa576745a3fc4cea88a0be669413615dbb0d1d73ed9e3a1e0a6415c6c4", "app.webmanifest": "a69e4190be9b7cb87cd590a391273dcd8bf97c1e91185582ee4f92d301442e91", "supabase.js": "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce"};
+const hashes={"vila-offline.html": "6ea2c86cc8087f32387c1c026959966693ffc5477fd7fbb405a852263d3019f9", "vila-192.png": "d36bac739aea2da1d3892c7108dcde502e227199f4e3ba77e063518d786d7f0f", "vila-512.png": "9c41f3fa576745a3fc4cea88a0be669413615dbb0d1d73ed9e3a1e0a6415c6c4", "app.webmanifest": "a69e4190be9b7cb87cd590a391273dcd8bf97c1e91185582ee4f92d301442e91", "supabase.js": "a867edbcfb029370aeec7223dd6180b560b621fbe3bc64c6584fb0369d1b7bce"};
 const base=self.registration.scope;
-const cacheName='vila-shell-'+"3f695bff6c2f8048";
+const cacheName='vila-shell-'+"ba8e49ace5b94cbd";
 const assetURLs=new Map(Object.entries(hashes).map(([file,hash])=>[new URL(file,base).href,hash]));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
@@ -38,9 +38,9 @@ self.addEventListener('fetch',event=>{
 /* avisos no celular: mensagens do Zap da Vila */
 self.addEventListener('push',event=>{
   let d={};try{d=event.data?event.data.json():{}}catch(e){d={body:event.data&&event.data.text()}}
-  event.waitUntil(self.registration.showNotification(d.title||'Vila Evolução',{body:d.body||'Você tem uma nova mensagem.',tag:d.tag||'vila',renotify:true,icon:new URL('vila-192.png',base).href,badge:new URL('vila-192.png',base).href,data:{chat:d.chat||''}}));
+  event.waitUntil(self.registration.showNotification(d.title||'Vila Evolução',{body:d.body||'Você tem uma nova mensagem.',tag:d.tag||'vila',renotify:true,icon:new URL('vila-192.png',base).href,badge:new URL('vila-192.png',base).href,data:{chat:d.chat||'',open:d.open||''}}));
 });
 self.addEventListener('notificationclick',event=>{
-  event.notification.close();const chat=event.notification.data&&event.notification.data.chat;
-  event.waitUntil((async()=>{const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of list){if(c.url.startsWith(base)){c.postMessage({vilaChat:chat});return c.focus()}}return self.clients.openWindow(base+(chat?'?chat='+encodeURIComponent(chat):''))})());
+  event.notification.close();const dd=event.notification.data||{},chat=dd.chat,open=dd.open;
+  event.waitUntil((async()=>{const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of list){if(c.url.startsWith(base)){c.postMessage({vilaChat:chat,vilaOpen:open});return c.focus()}}return self.clients.openWindow(base+(chat?'?chat='+encodeURIComponent(chat):open?'?open='+encodeURIComponent(open):''))})());
 });

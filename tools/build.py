@@ -19,6 +19,12 @@ gest = html.replace('<link rel="manifest" href="./app.webmanifest">', '<link rel
 gest = gest.replace('<link rel="apple-touch-icon" href="./vila-192.png">', '<link rel="apple-touch-icon" href="./gestao-192.png">')
 gest = gest.replace('<title>Vila Evolução · Rede de células</title>', '<title>Equipe Evolução Gestão</title>').replace('<meta name="theme-color" content="#113e37">', '<meta name="theme-color" content="#111111">')
 assert 'window.GESTAO=1' in gest
+# cursos da aba Ensino: só a Gestão carrega (o jogo fica leve)
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cursos as _cursos
+_cj = json.dumps(_cursos.build(src), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+gest = gest.replace('<script>window.GESTAO=1</script>', '<script>window.GESTAO=1;window.CURSOS_DATA=' + _cj + '</script>', 1)
 # Gestão mora em /gestao/ (escopo próprio): no Android o app do jogo não captura mais o link da Gestão
 gdir = dist / 'gestao'
 gdir.mkdir(exist_ok=True)

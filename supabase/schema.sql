@@ -943,3 +943,19 @@ drop policy if exists stores_admin_upd on public.stores;
 create policy stores_admin_upd on public.stores for update to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists stores_admin_del on public.stores;
 create policy stores_admin_del on public.stores for delete to authenticated using (public.is_admin());
+
+-- =====================================================================
+-- VERSÃO 23 · Itens escondidos nos estabelecimentos (quem pegar primeiro leva)
+-- =====================================================================
+create table if not exists public.hidden_claims (
+  key text primary key check (length(key) between 3 and 40),
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  name text check (length(name) <= 80),
+  claimed_at timestamptz not null default now()
+);
+alter table public.hidden_claims enable row level security;
+drop policy if exists hidden_read on public.hidden_claims;
+create policy hidden_read on public.hidden_claims for select to authenticated using (true);
+drop policy if exists hidden_take on public.hidden_claims;
+create policy hidden_take on public.hidden_claims for insert to authenticated with check (user_id = (select auth.uid()));
+grant select, insert on public.hidden_claims to authenticated;

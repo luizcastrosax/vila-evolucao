@@ -1005,3 +1005,9 @@ alter table public.profiles add constraint profiles_role_check check (role in ('
 -- VERSÃO 27 · e-mail na ficha da pessoa (identifica a mesma pessoa no jogo e na Gestão)
 alter table public.pessoas add column if not exists email text check (email is null or (email = lower(trim(email)) and length(email) between 5 and 120));
 create index if not exists pessoas_email on public.pessoas (email) where email is not null;
+
+-- v28_disc_auto_approve_and_move (autorizado pelo administrador em 2026-12-10)
+-- * Conta pendente cujo e-mail de LOGIN (auth.users) está na árvore de discipulado vira 'disciple'
+--   (no cadastro da conta, ao entrar na árvore, e uma vez para quem já estava pendente).
+-- * trg_disc_no_cycle: realocação não pode pôr alguém abaixo dele mesmo ou de um descendente.
+--   Funções: disc_profile_autoapprove, disc_entry_autoapprove, disc_no_cycle.

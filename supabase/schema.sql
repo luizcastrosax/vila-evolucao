@@ -1022,3 +1022,6 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v31_cell_close_requests: cells.closed_at/closed_reason/closed_by (fechamento sem apagar histórico);
 -- cell_requests.kind ('abrir'|'fechar') + cell_id; só admin fecha/reabre/apaga (trigger cells_guard_close,
 -- policy cells_delete, rpc reopen_cell); decide_cell_request trata 'fechar'. Push "creq" avisa os admins.
+
+-- v32_disc_official_name: ao criar conta com e-mail da árvore, o perfil recebe o nome oficial cadastrado
+-- pelo líder e já entra aprovado como discípulo (disc_profile_autoapprove). Gestão: botão "Primeiro acesso".

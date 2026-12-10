@@ -996,3 +996,8 @@ grant select, insert on public.gear_offers to authenticated;
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check check (role in ('pending','visitor','member','disciple','leader','admin','blocked'));
 -- is_player(), set_role(), pessoas_read/pessoas_insert, dms_send e find_pessoa_by_phone passam a aceitar 'visitor' e 'member' (ver migrações v25 e v25b)
+
+-- =====================================================================
+-- VERSÃO 26 · Discipulado (Missionário Luiz e Missionária Maiara › 12 › 144 › 1.728), identificado pelo e-mail
+-- =====================================================================
+-- tabelas disc_principals e discipulado, funções my_email, is_principal, my_disc, disc_visible, disc_who e políticas: ver migração v26_discipulado

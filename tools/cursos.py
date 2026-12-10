@@ -1,7 +1,7 @@
 """Compila src/cursos/*.md (formato @bloco) em lista JSON para a aba Ensino da Gestão."""
 import json, re
 from pathlib import Path
-ORDER = ['tac', 'tal', 'escada', 'clinica', 'parceiro', 'servico', 'perfis', 'persuasao']
+ORDER = ['tac', 'tal', 'escada', 'clinica', 'parceiro', 'servico', 'perfis', 'persuasao', 'lideranca']
 LISTS = {'ul', 'err', 'do', 'q'}
 PAIRS = {'how': 'steps', 'check': 'check'}
 

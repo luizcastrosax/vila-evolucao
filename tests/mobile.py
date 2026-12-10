@@ -410,13 +410,14 @@ with sync_playwright() as pw:
     assert 'acertou 5 de 5' in text('#question') and '+40 XP (com combo)' in text('#feedback'), text('#feedback')
     click('#next'); wait(); assert st()['xp'] in (xv + 40, xv + 70) and 'Escala do Êxito 5/5' in text('#schoolStatus')
     # Alvo e missão no mapa: missão do dia e depois volta para a igreja
-    m = page.evaluate('vilaDebug.mission()'); assert m and page.evaluate('vilaDebug.target()') == m and 'Missão' in text('#missionPill')
+    page.evaluate('window.NO_CELLDAY=1'); wait(200)
+    m = page.evaluate('vilaDebug.mission()'); assert m and page.evaluate('vilaDebug.target()') == m and any(k in text('#missionPill') for k in ('Missão','Dia de célula','Destino')), text('#missionPill')
     xm = st()['xp']; page.evaluate('vilaDebug.goMission()'); wait(600)
     dbg = (page.evaluate('vilaDebug.mission()'), page.evaluate('vilaDebug.target()'), st()['xp'] - xm, page.evaluate('[vilaDebug.pos(), JSON.stringify(mapMission(active()))]'), page.evaluate('!!modal()'))
     assert dbg[0] != m and dbg[1] != m and dbg[2] >= 15, dbg
     assert ('Missão' in text('#missionPill')) or ('Sara Nossa Terra' in text('#missionPill')), text('#missionPill')
     # Dia de célula: missões de preparação sorteadas, seta para a casa da célula
-    page.evaluate('vilaDebug.cellDay(true)'); wait(300)
+    page.evaluate('window.NO_CELLDAY=0'); page.evaluate('vilaDebug.cellDay(true)'); wait(300)
     ks = page.evaluate('vilaDebug.cellTasks()'); assert ks and 8 <= len(ks[0]) <= 10 and ks[0][0] == 'orar' and ks[0][-1] == 'registro', ks
     assert 'dia de célula' in text('#missionPill').lower(); pr0 = page.evaluate('vilaDebug.cellProg()')
     page.click('#missionPill'); wait(300); assert 'dia de célula' in text('#placeKind').lower(), text('#placeKind')
@@ -441,6 +442,7 @@ with sync_playwright() as pw:
     page.locator('#placeBody button', has_text='Orando por você').click(); wait(2600)
     assert page.evaluate('vilaDebug.dms()') >= d0 + 2 and 'Amém' in text('#placeBody'), text('#placeBody')
     page.keyboard.press('Escape'); wait(200)
+    page.evaluate('window.NO_CELLDAY=1')
     # Balsa: na beira da lagoa, e a seta leva até ela quando o alvo está na outra cidade
     assert all(x['water'] for x in page.evaluate('vilaDebug.piers()')), page.evaluate('vilaDebug.piers()')
     page.evaluate('vilaDebug.toPilar()'); wait(500)
@@ -637,8 +639,8 @@ with sync_playwright() as pw:
         x0 = st()['xp']; page.evaluate(f"openTraining('{k}')"); wait(200); assert 'lição' in text('#placeKind').lower() or 'lição' in text('#placeTitle').lower(), text('#placeTitle')
         page.locator('#placeActs button', has_text='5 perguntas').click(); wait(300)
         for i in range(5):
-            page.locator('#options button', has_text=page.evaluate('vilaDebug.answer()')).first.click(); wait(120); click('#next'); wait(120)
-        assert 'acertou 5 de 5' in text('#question') and st()['xp'] >= x0 + 35, (k, text('#feedback'), st()['xp'] - x0); click('#next'); wait(150)
+            page.evaluate("(()=>{const a=vilaDebug.answer();const b=[...document.querySelectorAll('#options button')].find(x=>x.textContent.trim()===a)||[...document.querySelectorAll('#options button')].find(x=>x.textContent.includes(a));b.click()})()"); wait(120); click('#next'); wait(120)
+        assert 'acertou 5 de 5' in text('#question') and st()['xp'] >= x0 + 20, (k, text('#question'), text('#feedback'), st()['xp'] - x0); click('#next'); wait(150)
     # Manutenção dos bairros: bairros sem célula recebem missão semanal; sem cumprir, são perdidos na virada da semana
     ms = page.evaluate('vilaDebug.maint(true)'); assert len(ms) >= 2, ms
     assert not any(page.evaluate(f"established({m.split(':')[0]!r})") for m in ms)

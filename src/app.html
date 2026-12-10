@@ -3169,7 +3169,7 @@ const CELL_EXTRA=[{k:'visitante',t:'Convidar pelo menos um visitante',ref:'Lucas
 {k:'criancas',t:'Preparar um momento para as crianças',ref:'Marcos 10.14'},{k:'culto',t:'Convidar a célula para o próximo culto',ref:'Hebreus 10.25'},{k:'treino',t:'Dar uma tarefa ao líder em treinamento',ref:'2 Timóteo 2.2'},{k:'aniversario',t:'Lembrar os aniversariantes da semana',ref:'Romanos 12.10'},{k:'intercessao',t:'Combinar um momento de intercessão com o co-líder',ref:'Mateus 18.19'},
 {k:'revisao',t:'Convidar alguém para a próxima Revisão de Vidas',ref:'2 Coríntios 5.17'},{k:'instituto',t:'Incentivar alguém a fazer o Instituto de Vencedores',ref:'Provérbios 9.9'},{k:'oracaocasa',t:'Orar pela família que vai receber a célula',ref:'Lucas 10.5'}];
 let FORCE_CELLDAY=false;
-function cellsToday(){const wd=nowLocal().wd;return myCells().filter(c=>FORCE_CELLDAY||+c.weekday===wd)}
+function cellsToday(){const wd=nowLocal().wd;if(window.NO_CELLDAY&&!FORCE_CELLDAY)return[];return myCells().filter(c=>FORCE_CELLDAY||+c.weekday===wd)}
 function cellToday(){return cellsToday()[0]||null}
 function tasksFor(c){const r=rng('ct'+today()+c.id),ex=[...CELL_EXTRA],pick=[];for(let i=0;i<5&&ex.length;i++)pick.push(ex.splice(Math.floor(r()*ex.length),1)[0]);return[...CELL_CORE,...pick,...(r()<.5?[CELL_JEJUM]:[]),CELL_REG]}
 function cellDone(p,c,k){if(!p||!c)return false;if(k==='registro')return statsOf(c).some(m=>m.day===today());return p.log.some(e=>e.type==='celltask'&&e.day===today()&&e.k===k&&(e.cell||'')===c.id)}

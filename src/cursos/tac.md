@@ -106,7 +106,8 @@
 - Pessoa acolhedora, que gosta de receber. Muitas vezes é a “pessoa de paz” (Lucas 10:5–7): alguém que abre a casa e as próprias relações.
 - O anfitrião não precisa ser líder. Precisa ser hospitaleiro.
 @h A lista dos 10 nomes
-@p Antes da primeira reunião, cada pessoa do núcleo traz nomes do seu oikos, palavra grega para casa e para a rede de relações: família, trabalho, vizinhança, escola, academia, lazer. Junte numa lista única de pelo menos 10 nomes. O núcleo ora por essa lista durante 21 dias.
+@tip 📜 O que é oikos? Oikos (lê-se “ói-kos”) é uma palavra grega, da língua em que o Novo Testamento foi escrito. Quer dizer “casa”, mas na Bíblia vai além do prédio: são as pessoas que fazem parte da vida de alguém, como família, amigos, colegas de trabalho e vizinhos. É da mesma raiz de “economia” e “ecologia”. Exemplo: em Atos 16:31, “tu e a tua casa” é o oikos do carcereiro de Filipos. O seu oikos é a sua rede de relações: as pessoas que já confiam em você.
+@p Antes da primeira reunião, cada pessoa do núcleo traz nomes do seu oikos, ou seja, da sua rede de relações: família, trabalho, vizinhança, escola, academia, lazer. Junte numa lista única de pelo menos 10 nomes. O núcleo ora por essa lista durante 21 dias.
 @how
 - Converse um a um :: Convide cada pessoa do núcleo pessoalmente, nunca em grupo de WhatsApp.
 - Apresente o porquê e o pedido :: Explique o porquê e peça uma função específica, por um período: “Os próximos 6 meses”.

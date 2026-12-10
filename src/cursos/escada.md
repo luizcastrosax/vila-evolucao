@@ -26,8 +26,9 @@
 @v Mateus 4:19 | “Vinde após mim, e eu vos farei pescadores de homens.” Jesus não disse “vocês serão pescadores”: disse “eu farei”. O pescador é formado por Ele. E a pescaria de Pedro era com rede, coletiva, não com anzol solitário.
 @v Provérbios 11:30 | “O que ganha almas é sábio.” A palavra para ganhar tem a ideia de tomar, conquistar com cuidado. Ganhar é uma arte.
 @h As 6 frentes do ganhar
+@tip 📜 O que é oikos? Oikos (lê-se “ói-kos”) é uma palavra grega, da língua em que o Novo Testamento foi escrito. Quer dizer “casa”, mas na Bíblia vai além do prédio: são as pessoas que fazem parte da vida de alguém, como família, amigos, colegas de trabalho e vizinhos. É da mesma raiz de “economia” e “ecologia”. Exemplo: em Atos 16:31, “tu e a tua casa” é o oikos do carcereiro de Filipos. O seu oikos é a sua rede de relações: as pessoas que já confiam em você.
 @how
-- 1 · Mapa do oikos :: Cada membro lista 5 nomes (família, trabalho, vizinhança, escola ou academia, lazer) e ora por eles todos os dias. Marcos 5:19: Jesus mandou o homem liberto para casa, aos seus.
+- 1 · Mapa do oikos (a sua rede de relações) :: Cada membro lista 5 nomes (família, trabalho, vizinhança, escola ou academia, lazer) e ora por eles todos os dias. Marcos 5:19: Jesus mandou o homem liberto para casa, aos seus.
 - 2 · Vem comigo :: Um convite pessoal por mês, com companhia: “Quer ir comigo? Te espero na porta.”
 - 3 · Evangelismo em dupla :: Jesus enviou de dois em dois (Lucas 10:1). Um fala, o outro ora.
 - 4 · Mesa de Levi :: O novo convertido reúne os amigos dele para um lanche com parte da célula (Lucas 5:29).
@@ -50,7 +51,7 @@
 - Convidar só por mensagem, sem relacionamento.
 - Desistir da pessoa depois do primeiro não.
 @do
-- Faça o seu mapa do oikos com 5 nomes.
+- Faça o seu mapa do oikos (a sua rede de relações) com 5 nomes.
 - Pratique a conversa espiritual com uma pessoa desta semana.
 - Escreva seu testemunho de 1 minuto.
 @tip 📊 Indicadores no app: visitantes novos e decisões nos últimos 30 dias, no Painel. Meta da visão: uma alma por célula ao mês.

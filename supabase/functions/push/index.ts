@@ -1,4 +1,4 @@
-// Vila Evolução · avisos no celular (Web Push) para mensagens do Zap da Vila.
+// Vila Evolução + Equipe Evolução Gestão · avisos no celular (Web Push).
 // A chave privada VAPID é gerada aqui na primeira chamada e fica só no banco (tabela sem acesso público).
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -43,14 +43,74 @@ async function once(k: string) {
   return !error;
 }
 
+// Relatório de supervisão (mesmas regras da tela da Gestão), resumido para a notificação.
+async function supervisao(today: string) {
+  const day = (n: number) => new Date(Date.parse(today + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const wd = (d: string) => new Date(d + 'T12:00:00Z').getUTCDay();
+  const [{ data: discs }, { data: profs }, { data: cells }, { data: meets }, { data: att }, { data: svcs }, { data: princ }] = await Promise.all([
+    admin.from('discipulado').select('email'),
+    admin.from('profiles').select('id,email,role,seen_gest'),
+    admin.from('cells').select('id,leader_id,weekday,created_at'),
+    admin.from('meetings').select('cell_id,day').gte('day', day(-16)),
+    admin.from('attendance').select('cell_id,day').gte('day', day(-8)),
+    admin.from('services').select('name,weekday'),
+    admin.from('disc_principals').select('email'),
+  ]);
+  const byEmail = new Map((profs || []).map((p) => [String(p.email || '').toLowerCase(), p]));
+  const svcDays: string[] = [];
+  for (let k = 1; k <= 7; k++) { const d = day(-k); if ((svcs || []).some((s) => +s.weekday === wd(d))) svcDays.push(d); }
+  const people = new Map<string, { p?: { id: string; role: string; seen_gest: string | null } }>();
+  for (const d of discs || []) people.set(String(d.email).toLowerCase(), { p: byEmail.get(String(d.email).toLowerCase()) });
+  for (const c of cells || []) { const p = (profs || []).find((x) => x.id === c.leader_id); if (p) people.set(String(p.email || p.id).toLowerCase(), { p }); }
+  let semConta = 0, semAcesso = 0, celula = 0, culto = 0, pend = 0;
+  for (const [, r] of people) {
+    let any = false;
+    const p = r.p;
+    if (!p || p.role === 'pending' || p.role === 'blocked') { semConta++; any = true; }
+    if (p) {
+      if (p.role === 'admin') continue;
+      const seen = p.seen_gest ? Date.parse(p.seen_gest) : 0;
+      if (!seen || Date.now() - seen >= 7 * 864e5) { semAcesso++; any = true; }
+      for (const c of (cells || []).filter((c) => c.leader_id === p.id)) {
+        if (c.weekday !== null && c.weekday !== undefined) {
+          let kk = 0;
+          for (let k = 1; k <= 7; k++) if (wd(day(-k)) === +c.weekday) { kk = k; break; }
+          const created = c.created_at ? Date.parse(c.created_at) : 0;
+          if (kk && created <= Date.parse(day(-kk) + 'T23:59:59-03:00') && !(meets || []).some((m) => m.cell_id === c.id && m.day >= day(-kk - 1))) { celula++; any = true; }
+        }
+        const created = c.created_at ? Date.parse(c.created_at) : 0;
+        if (svcDays.some((d) => created <= Date.parse(d + 'T23:59:59-03:00') && !(att || []).some((a) => a.cell_id === c.id && a.day === d))) { culto++; any = true; }
+      }
+    }
+    if (any) pend++;
+  }
+  const to = new Set<string>((profs || []).filter((p) => p.role === 'admin').map((p) => p.id));
+  for (const pr of princ || []) { const p = byEmail.get(String(pr.email).toLowerCase()); if (p) to.add(p.id); }
+  return { to: [...to], total: people.size, pend, semConta, semAcesso, celula, culto };
+}
+
 // Lembretes agendados (de hora em hora, horário de Maceió = UTC-3):
 // 8h no dia da célula: "Hoje é o dia da sua célula"; relatório pendente: 22h do dia da célula e depois 9h, 14h e 20h até preencher.
+// Segunda e sexta, 8h: relatório de supervisão para o administrador e os líderes principais.
 async function cron() {
   const now = new Date(Date.now() - 3 * 3600e3);
   const h = now.getUTCHours(), dow = now.getUTCDay(), today = now.toISOString().slice(0, 10);
   const dayMinus = (n: number) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
-  const { data: cells } = await admin.from('cells').select('id,leader_id,name,weekday,hour,created_at');
   let sent = 0;
+  if (h === 8 && (dow === 1 || dow === 5)) {
+    const s = await supervisao(today);
+    const parts = [s.semAcesso && s.semAcesso + ' sem acessar', s.celula && s.celula + ' relatório' + (s.celula > 1 ? 's' : '') + ' de célula', s.culto && s.culto + ' presença' + (s.culto > 1 ? 's' : '') + ' de culto', s.semConta && s.semConta + ' sem conta'].filter(Boolean);
+    for (const id of s.to) {
+      if (await once('sup|' + id + '|' + today)) {
+        sent += await sendTo(id, {
+          title: '📋 Relatório de supervisão · ' + DIAS[dow],
+          body: s.pend ? s.pend + ' de ' + s.total + ' com pendência: ' + parts.join(', ') + '. Toque para ver e enviar os ajustes.' : 'Toda a rede está em dia. Glória a Deus! 🙌',
+          tag: 'supervisao', open: 'supervisao', app: 'gest',
+        });
+      }
+    }
+  }
+  const { data: cells } = await admin.from('cells').select('id,leader_id,name,weekday,hour,created_at');
   for (const c of cells || []) {
     if (h === 8 && c.weekday === dow && await once('dia|' + c.id + '|' + today)) {
       sent += await sendTo(c.leader_id, { title: '📅 Hoje é o dia da sua célula!', body: c.name + ' · ' + DIAS[c.weekday] + ' às ' + (c.hour || '19:30') + '. Já organizou tudo? Lanche, louvor, palavra e convites 🙌', tag: 'celula-dia', open: 'meet' });
@@ -87,6 +147,13 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const keys = await vapid();
     if (body.action === 'key') return json({ publicKey: keys.public_key });
+    if (body.action === 'sup_preview') {
+      const { data: pr } = await admin.from('profiles').select('role').eq('id', me.id).maybeSingle();
+      if (pr?.role !== 'admin') return json({ error: 'Somente administradores' }, 403);
+      const now = new Date(Date.now() - 3 * 3600e3);
+      const s = await supervisao(now.toISOString().slice(0, 10));
+      return json({ ...s, to: s.to.length });
+    }
     if (body.action !== 'dm' || !body.dm_id) return json({ error: 'Ação inválida' }, 400);
     const { data: dm } = await admin.from('dms').select('id,from_id,to_id,body,created_at').eq('id', body.dm_id).maybeSingle();
     if (!dm || dm.from_id !== me.id) return json({ error: 'Mensagem não encontrada' }, 404);
@@ -94,7 +161,8 @@ Deno.serve(async (req) => {
     const { data: from } = await admin.from('profiles').select('name,role').eq('id', me.id).maybeSingle();
     webpush.setVapidDetails('mailto:vila@evolucao.app', keys.public_key, keys.private_key);
     const who = (ROLE[from?.role || ''] || 'de') + ' ' + (from?.name || 'alguém da rede');
-    const sent = await sendTo(dm.to_id, { title: '💬 Você tem uma mensagem ' + who, body: String(dm.body).slice(0, 160), tag: 'dm-' + me.id, chat: me.id });
+    const app = body.app === 'gest' ? 'gest' : '';
+    const sent = await sendTo(dm.to_id, { title: '💬 Você tem uma mensagem ' + who, body: String(dm.body).slice(0, 160), tag: 'dm-' + me.id, chat: me.id, app });
     return json({ sent });
   } catch (e) {
     return json({ error: String((e as Error).message || e) }, 500);

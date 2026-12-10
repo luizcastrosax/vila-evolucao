@@ -1014,3 +1014,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 
 -- v29_pessoas_care_next: ficha da pessoa ganha "Quem acompanha" e "Próximo passo combinado"
 -- alter table public.pessoas add column care_by text (<=80), add column next_step text (<=160)
+
+-- v30_seen_tracking: profiles.seen_gest / seen_game + rpc touch_seen(app) (o próprio usuário marca o último acesso)
+-- Edge function "push" v3 (código em supabase/functions/push/index.ts): relatório de supervisão
+-- segunda e sexta às 8h (Maceió) para admin e líderes principais; mensagens enviadas pela Gestão abrem a Gestão.

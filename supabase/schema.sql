@@ -1025,3 +1025,6 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 
 -- v32_disc_official_name: ao criar conta com e-mail da árvore, o perfil recebe o nome oficial cadastrado
 -- pelo líder e já entra aprovado como discípulo (disc_profile_autoapprove). Gestão: botão "Primeiro acesso".
+
+-- v33_profile_private_phone: tabela profile_private (id, phone) — leitura só da própria pessoa e do admin;
+-- handle_new_user grava o telefone opcional do cadastro (raw_user_meta_data.phone).

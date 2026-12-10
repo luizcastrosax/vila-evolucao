@@ -959,3 +959,33 @@ create policy hidden_read on public.hidden_claims for select to authenticated us
 drop policy if exists hidden_take on public.hidden_claims;
 create policy hidden_take on public.hidden_claims for insert to authenticated with check (user_id = (select auth.uid()));
 grant select, insert on public.hidden_claims to authenticated;
+
+-- =====================================================================
+-- VERSÃO 24 · Mercado de armaduras entre jogadores (vender, trocar, semear)
+-- =====================================================================
+create table if not exists public.gear_offers (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('sale','gift','swap')),
+  seller uuid not null default auth.uid() references public.profiles on delete cascade,
+  seller_name text check (length(seller_name) <= 80),
+  to_id uuid references public.profiles on delete cascade,
+  item_id text not null check (length(item_id) <= 40),
+  price int not null default 0 check (price between 0 and 1000000),
+  want_id text check (length(want_id) <= 40),
+  status text not null default 'open' check (status in ('open','done','cancel')),
+  buyer uuid references public.profiles on delete set null,
+  buyer_name text check (length(buyer_name) <= 80),
+  collected boolean not null default false,
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index if not exists gear_offers_open on public.gear_offers (status, created_at desc);
+alter table public.gear_offers enable row level security;
+drop policy if exists go_read on public.gear_offers;
+create policy go_read on public.gear_offers for select to authenticated
+  using (status = 'open' and to_id is null or seller = (select auth.uid()) or to_id = (select auth.uid()) or buyer = (select auth.uid()));
+drop policy if exists go_insert on public.gear_offers;
+create policy go_insert on public.gear_offers for insert to authenticated
+  with check (seller = (select auth.uid()) and status = 'open' and buyer is null and collected = false);
+grant select, insert on public.gear_offers to authenticated;
+-- gear_take / gear_cancel / gear_collect: funções security definer (ver migração v24_gear_offers)

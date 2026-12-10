@@ -14,8 +14,16 @@ assert '__BAIRROS__' not in html and '__LOCATIONS__' not in html and '__PILAR__'
 dist.mkdir(exist_ok=True)
 for name in ('index.html', 'vila-offline.html'):
     (dist / name).write_text(html, encoding='utf-8')
+# segundo app: Equipe Evolução Gestão (mesmo código e mesmo banco, só o administrativo)
+gest = html.replace('<link rel="manifest" href="./app.webmanifest">', '<link rel="manifest" href="./gestao.webmanifest"><script>window.GESTAO=1</script>')
+gest = gest.replace('<link rel="apple-touch-icon" href="./vila-192.png">', '<link rel="apple-touch-icon" href="./gestao-192.png">')
+gest = gest.replace('<title>Vila Evolução · Rede de células</title>', '<title>Equipe Evolução Gestão</title>').replace('<meta name="theme-color" content="#113e37">', '<meta name="theme-color" content="#111111">')
+assert 'window.GESTAO=1' in gest
+(dist / 'gestao.html').write_text(gest, encoding='utf-8')
 import shutil
 shutil.copyfile(src / 'supabase.js', dist / 'supabase.js')
+for f in ('gestao.webmanifest', 'gestao-192.png', 'gestao-512.png'):
+    shutil.copyfile(src / f, dist / f)
 shutil.copytree(src / 'biblia', dist / 'biblia', dirs_exist_ok=True)
 cfg = dist / 'config.js'
 if not cfg.exists():  # nunca sobrescreve as chaves já preenchidas

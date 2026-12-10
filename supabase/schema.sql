@@ -989,3 +989,10 @@ create policy go_insert on public.gear_offers for insert to authenticated
   with check (seller = (select auth.uid()) and status = 'open' and buyer is null and collected = false);
 grant select, insert on public.gear_offers to authenticated;
 -- gear_take / gear_cancel / gear_collect: funções security definer (ver migração v24_gear_offers)
+
+-- =====================================================================
+-- VERSÃO 25 · App Equipe Evolução Gestão: papéis membro e visitante cadastram visitantes
+-- =====================================================================
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('pending','visitor','member','disciple','leader','admin','blocked'));
+-- is_player(), set_role(), pessoas_read/pessoas_insert, dms_send e find_pessoa_by_phone passam a aceitar 'visitor' e 'member' (ver migrações v25 e v25b)

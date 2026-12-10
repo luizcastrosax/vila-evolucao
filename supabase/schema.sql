@@ -1018,3 +1018,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v30_seen_tracking: profiles.seen_gest / seen_game + rpc touch_seen(app) (o próprio usuário marca o último acesso)
 -- Edge function "push" v3 (código em supabase/functions/push/index.ts): relatório de supervisão
 -- segunda e sexta às 8h (Maceió) para admin e líderes principais; mensagens enviadas pela Gestão abrem a Gestão.
+
+-- v31_cell_close_requests: cells.closed_at/closed_reason/closed_by (fechamento sem apagar histórico);
+-- cell_requests.kind ('abrir'|'fechar') + cell_id; só admin fecha/reabre/apaga (trigger cells_guard_close,
+-- policy cells_delete, rpc reopen_cell); decide_cell_request trata 'fechar'. Push "creq" avisa os admins.

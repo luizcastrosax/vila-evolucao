@@ -154,6 +154,16 @@ Deno.serve(async (req) => {
       const s = await supervisao(now.toISOString().slice(0, 10));
       return json({ ...s, to: s.to.length });
     }
+    if (body.action === 'creq' && body.req_id) {
+      const { data: r } = await admin.from('cell_requests').select('id,user_id,kind,name,note,created_at').eq('id', body.req_id).maybeSingle();
+      if (!r || r.user_id !== me.id || Date.now() - Date.parse(r.created_at) > 5 * 60e3) return json({ sent: 0 });
+      const { data: from } = await admin.from('profiles').select('name').eq('id', me.id).maybeSingle();
+      const { data: adms } = await admin.from('profiles').select('id').eq('role', 'admin');
+      webpush.setVapidDetails('mailto:vila@evolucao.app', keys.public_key, keys.private_key);
+      let sent = 0;
+      for (const a of adms || []) sent += await sendTo(a.id, { title: r.kind === 'fechar' ? '🔒 Pedido para fechar célula' : '🌱 Pedido para abrir célula', body: (from?.name || 'Um líder') + ' · ' + r.name + (r.note ? ' · ' + String(r.note).slice(0, 110) : '') + '. Toque para confirmar.', tag: 'creq-' + r.id, open: 'painel', app: 'gest' });
+      return json({ sent });
+    }
     if (body.action !== 'dm' || !body.dm_id) return json({ error: 'Ação inválida' }, 400);
     const { data: dm } = await admin.from('dms').select('id,from_id,to_id,body,created_at').eq('id', body.dm_id).maybeSingle();
     if (!dm || dm.from_id !== me.id) return json({ error: 'Mensagem não encontrada' }, 404);

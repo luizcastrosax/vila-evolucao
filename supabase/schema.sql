@@ -1001,3 +1001,7 @@ alter table public.profiles add constraint profiles_role_check check (role in ('
 -- VERSÃO 26 · Discipulado (Missionário Luiz e Missionária Maiara › 12 › 144 › 1.728), identificado pelo e-mail
 -- =====================================================================
 -- tabelas disc_principals e discipulado, funções my_email, is_principal, my_disc, disc_visible, disc_who e políticas: ver migração v26_discipulado
+
+-- VERSÃO 27 · e-mail na ficha da pessoa (identifica a mesma pessoa no jogo e na Gestão)
+alter table public.pessoas add column if not exists email text check (email is null or (email = lower(trim(email)) and length(email) between 5 and 120));
+create index if not exists pessoas_email on public.pessoas (email) where email is not null;

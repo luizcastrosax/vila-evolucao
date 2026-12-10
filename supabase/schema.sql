@@ -1011,3 +1011,6 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 --   (no cadastro da conta, ao entrar na árvore, e uma vez para quem já estava pendente).
 -- * trg_disc_no_cycle: realocação não pode pôr alguém abaixo dele mesmo ou de um descendente.
 --   Funções: disc_profile_autoapprove, disc_entry_autoapprove, disc_no_cycle.
+
+-- v29_pessoas_care_next: ficha da pessoa ganha "Quem acompanha" e "Próximo passo combinado"
+-- alter table public.pessoas add column care_by text (<=80), add column next_step text (<=160)

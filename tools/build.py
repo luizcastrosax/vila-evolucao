@@ -19,7 +19,14 @@ gest = html.replace('<link rel="manifest" href="./app.webmanifest">', '<link rel
 gest = gest.replace('<link rel="apple-touch-icon" href="./vila-192.png">', '<link rel="apple-touch-icon" href="./gestao-192.png">')
 gest = gest.replace('<title>Vila Evolução · Rede de células</title>', '<title>Equipe Evolução Gestão</title>').replace('<meta name="theme-color" content="#113e37">', '<meta name="theme-color" content="#111111">')
 assert 'window.GESTAO=1' in gest
-(dist / 'gestao.html').write_text(gest, encoding='utf-8')
+# Gestão mora em /gestao/ (escopo próprio): no Android o app do jogo não captura mais o link da Gestão
+gdir = dist / 'gestao'
+gdir.mkdir(exist_ok=True)
+gsub = gest.replace('<head>', '<head><base href="../">', 1)
+assert '<base href="../">' in gsub
+(gdir / 'index.html').write_text(gsub, encoding='utf-8')
+# endereço antigo continua funcionando: redireciona para a pasta nova
+(dist / 'gestao.html').write_text('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111111"><title>Equipe Evolução Gestão</title><link rel="manifest" href="./gestao.webmanifest"><link rel="apple-touch-icon" href="./gestao-192.png"><script>location.replace("./gestao/"+location.search+location.hash)</script></head><body style="font-family:system-ui;padding:24px">Abrindo a Gestão… <a href="./gestao/">toque aqui</a> se não abrir.</body></html>', encoding='utf-8')
 import shutil
 shutil.copyfile(src / 'supabase.js', dist / 'supabase.js')
 for f in ('gestao.webmanifest', 'gestao-192.png', 'gestao-512.png'):

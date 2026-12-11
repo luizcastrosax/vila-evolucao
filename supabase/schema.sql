@@ -1041,3 +1041,4 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v36_desafios_por_culto: desafios sem período (unique disc_id,tipo,label): cultos valem para cada culto, Parceiro por mês,
 -- eventos/Revisão quando acontecem, células = total acumulado de células abertas (contado das células, sem lançamento).
 -- desafio_resultados.month virou occasion: data do culto/Revisão (YYYY-MM-DD), mês do Parceiro (YYYY-MM) ou '' (evento).
+-- Relatórios (Gestão): apresentação mensal gerada no aparelho — PowerPoint (pptxgenjs) e Excel (xlsx) carregados do jsDelivr só na hora de baixar; sem tabela nova.

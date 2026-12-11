@@ -1037,3 +1037,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- label = nome do evento, target) — lança só o líder direto (can_set_desafio) ou o líder principal; e desafio_resultados
 -- (disc_id, tipo, month, label, value) — cada um lança o próprio. Leitura: disc_visible (eu e a rede abaixo de mim).
 -- O resultado de um desafio = soma dos resultados da pessoa e de toda a rede abaixo dela no período.
+
+-- v36_desafios_por_culto: desafios sem período (unique disc_id,tipo,label): cultos valem para cada culto, Parceiro por mês,
+-- eventos/Revisão quando acontecem, células = total acumulado de células abertas (contado das células, sem lançamento).
+-- desafio_resultados.month virou occasion: data do culto/Revisão (YYYY-MM-DD), mês do Parceiro (YYYY-MM) ou '' (evento).

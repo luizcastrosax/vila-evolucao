@@ -1042,3 +1042,8 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- eventos/Revisão quando acontecem, células = total acumulado de células abertas (contado das células, sem lançamento).
 -- desafio_resultados.month virou occasion: data do culto/Revisão (YYYY-MM-DD), mês do Parceiro (YYYY-MM) ou '' (evento).
 -- Relatórios (Gestão): apresentação mensal gerada no aparelho — PowerPoint (pptxgenjs) e Excel (xlsx) carregados do jsDelivr só na hora de baixar; sem tabela nova.
+
+-- v37_casais: discipulado.spouse (ligação nos dois sentidos via rpc set_spouse(a,b)); disc_can_edit(d);
+--   can_set_desafio aceita o líder de qualquer um dos cônjuges.
+-- v38_casal_compartilhado: my_spouse(); disc_visible inclui a equipe do cônjuge; desafio_resultados pode ser
+--   gravado no registro do cônjuge. O app grava desafio e resultado do casal num registro só (o menor id dos dois).

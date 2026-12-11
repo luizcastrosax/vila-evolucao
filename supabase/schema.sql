@@ -1032,3 +1032,8 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v34_leader_requests: leader_requests (pedido de liderança na Gestão), rpc leader_options() e
 -- decide_leader_request(req, ok, leader, principals); e-mail em disc_principals entra como admin
 -- (disc_profile_autoapprove + trigger principal_make_admin). Push "lreq" avisa admin e líderes principais.
+
+-- v35_desafios: desafios (disc_id, tipo domingo|terca|arena|evento|parceiro|celulas|revisao, period YYYY-MM ou YYYY-Tn,
+-- label = nome do evento, target) — lança só o líder direto (can_set_desafio) ou o líder principal; e desafio_resultados
+-- (disc_id, tipo, month, label, value) — cada um lança o próprio. Leitura: disc_visible (eu e a rede abaixo de mim).
+-- O resultado de um desafio = soma dos resultados da pessoa e de toda a rede abaixo dela no período.

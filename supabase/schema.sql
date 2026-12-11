@@ -1047,3 +1047,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 --   can_set_desafio aceita o líder de qualquer um dos cônjuges.
 -- v38_casal_compartilhado: my_spouse(); disc_visible inclui a equipe do cônjuge; desafio_resultados pode ser
 --   gravado no registro do cônjuge. O app grava desafio e resultado do casal num registro só (o menor id dos dois).
+
+-- v39_coiguais: disc_groups (nome que os coiguais veem como líderes, slug do link gestao/?coiguais=slug);
+--   discipulado.grp marca o topo de um coigual; leader_requests.to_group; leader_options devolve grp (do topo);
+--   decide_leader_request(req, ok, leader, principals, grp); disc_who mostra o nome do grupo no lugar dos líderes principais.

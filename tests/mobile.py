@@ -1133,7 +1133,7 @@ with sync_playwright() as pw:
     assert page.evaluate("floods().length") >= 3 and page.evaluate("floods().every(f=>isCarente(f.area))")
     page.evaluate("active().umbrella=0;active().coinBonus=(active().coinBonus||0)+100;buyUmbrella();pitchTent()"); assert page.evaluate("active().umbrella===1&&underTent()"), page.evaluate("[active().umbrella,coinsOf(active()),active().spent,active().coinBonus,xpOf(active()),relicCoins(active()),myMeetings().length]")
     page.evaluate("window.CITY_TEST=1"); iso = page.evaluate("isolatedArea()"); assert iso
-    page.evaluate("(()=>{const ia=byName[isolatedArea()];const out=areas.find(a=>a.name!==ia.name&&a.city===ia.city&&dist(a.anchor,ia.anchor)<400);teleport(out.anchor.x,out.anchor.y)})()"); wait(200)
+    page.evaluate("(()=>{const ia=byName[isolatedArea()];const out=areas.filter(a=>a.name!==ia.name&&a.city===ia.city).sort((a,b)=>dist(a.anchor,ia.anchor)-dist(b.anchor,ia.anchor))[0];teleport(out.anchor.x,out.anchor.y)})()"); wait(200)
     assert page.evaluate("(()=>{const ia=byName[isolatedArea()];return !walkable(ia.anchor.x,ia.anchor.y)})()")
     page.evaluate("STORM={areas:new Set([cur.name]),until:Date.now()+60000};eventFx()"); assert page.evaluate("raining()&&document.body.classList.contains('rain')")
     page.evaluate("STORM=null;window.CITY_TEST=0;eventToday=window._ev;FLOOD_C={k:'',v:[]};eventFx()")

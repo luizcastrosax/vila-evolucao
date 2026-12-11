@@ -1028,3 +1028,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 
 -- v33_profile_private_phone: tabela profile_private (id, phone) — leitura só da própria pessoa e do admin;
 -- handle_new_user grava o telefone opcional do cadastro (raw_user_meta_data.phone).
+
+-- v34_leader_requests: leader_requests (pedido de liderança na Gestão), rpc leader_options() e
+-- decide_leader_request(req, ok, leader, principals); e-mail em disc_principals entra como admin
+-- (disc_profile_autoapprove + trigger principal_make_admin). Push "lreq" avisa admin e líderes principais.

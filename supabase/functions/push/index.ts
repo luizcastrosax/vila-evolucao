@@ -164,6 +164,22 @@ Deno.serve(async (req) => {
       for (const a of adms || []) sent += await sendTo(a.id, { title: r.kind === 'fechar' ? '🔒 Pedido para fechar célula' : '🌱 Pedido para abrir célula', body: (from?.name || 'Um líder') + ' · ' + r.name + (r.note ? ' · ' + String(r.note).slice(0, 110) : '') + '. Toque para confirmar.', tag: 'creq-' + r.id, open: 'painel', app: 'gest' });
       return json({ sent });
     }
+    if (body.action === 'lreq' && body.req_id) {
+      const { data: r } = await admin.from('leader_requests').select('id,user_id,leader_disc_id,to_principals,leader_note,created_at').eq('id', body.req_id).maybeSingle();
+      if (!r || r.user_id !== me.id || Date.now() - Date.parse(r.created_at) > 5 * 60e3) return json({ sent: 0 });
+      const { data: from } = await admin.from('profiles').select('name').eq('id', me.id).maybeSingle();
+      let lead = r.to_principals ? 'Missionário Luiz e Missionária Maiara' : '';
+      if (!lead && r.leader_disc_id) { const { data: d } = await admin.from('discipulado').select('nome').eq('id', r.leader_disc_id).maybeSingle(); lead = d?.nome || ''; }
+      if (!lead) lead = 'líder ainda não cadastrado: ' + String(r.leader_note || '').slice(0, 80);
+      const { data: adms } = await admin.from('profiles').select('id').eq('role', 'admin');
+      const { data: princ } = await admin.from('disc_principals').select('email');
+      const to = new Set((adms || []).map((a) => a.id));
+      for (const pr of princ || []) { const { data: pp } = await admin.from('profiles').select('id').ilike('email', String(pr.email)).maybeSingle(); if (pp) to.add(pp.id); }
+      webpush.setVapidDetails('mailto:vila@evolucao.app', keys.public_key, keys.private_key);
+      let sent = 0;
+      for (const id of to) sent += await sendTo(id, { title: '🙋 Pedido de liderança', body: (from?.name || 'Alguém') + ' entrou na Gestão e escolheu: ' + lead + '. Toque para confirmar.', tag: 'lreq-' + r.id, open: 'painel', app: 'gest' });
+      return json({ sent });
+    }
     if (body.action !== 'dm' || !body.dm_id) return json({ error: 'Ação inválida' }, 400);
     const { data: dm } = await admin.from('dms').select('id,from_id,to_id,body,created_at').eq('id', body.dm_id).maybeSingle();
     if (!dm || dm.from_id !== me.id) return json({ error: 'Mensagem não encontrada' }, 404);

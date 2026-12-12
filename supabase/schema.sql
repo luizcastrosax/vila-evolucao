@@ -1051,3 +1051,6 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v39_coiguais: disc_groups (nome que os coiguais veem como líderes, slug do link gestao/?coiguais=slug);
 --   discipulado.grp marca o topo de um coigual; leader_requests.to_group; leader_options devolve grp (do topo);
 --   decide_leader_request(req, ok, leader, principals, grp); disc_who mostra o nome do grupo no lugar dos líderes principais.
+
+-- v40_church_config: telão da igreja (live, louvor, eventos) numa tabela própria, só o admin grava, todos leem.
+--   Antes ficava no gear do perfil do admin e era apagado quando outro aparelho salvava o perfil com cópia antiga.

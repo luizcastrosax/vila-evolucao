@@ -1058,3 +1058,5 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 
 -- v42_admin_progress: rpc admin_progress() (só admin) devolve o progresso de cada jogador para o módulo
 --   "🧪 Experiência do jogador". Modo teste do jogo (?teste=1) roda 100% local, sem Supabase.
+
+-- v43_disc_birthday: discipulado.birthday (aniversário opcional na ficha do discípulo) para o bloco Aniversariantes da Gestão.

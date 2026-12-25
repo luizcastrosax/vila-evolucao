@@ -1,4 +1,4 @@
-# parceiro | 🤝 | Parceiro de Deus | Importância, desafios e estratégias | O que é, por que importa e como formar uma célula de parceiros
+# parceiro | 🐝 | Parceiro de Deus | Importância, desafios e estratégias | O que é, por que importa e como formar uma célula de parceiros
 
 ## 1. O que é o Parceiros de Deus
 @obj Saber explicar o que é o projeto e o que ele sustenta.

@@ -1060,3 +1060,8 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 --   "🧪 Experiência do jogador". Modo teste do jogo (?teste=1) roda 100% local, sem Supabase.
 
 -- v43_disc_birthday: discipulado.birthday (aniversário opcional na ficha do discípulo) para o bloco Aniversariantes da Gestão.
+
+-- v44_import_pessoas (2026-12-25): membros já cadastrados (discipulado + contas aprovadas)
+-- entram na lista de Pessoas da Gestão, sem duplicar (e-mail / conta). Novo discípulo
+-- cadastrado na árvore entra sozinho em Pessoas (trigger disc_to_pessoa).
+-- Funções: public.pessoa_from_member(...) [sem acesso para anon/authenticated], public.trg_disc_to_pessoa()

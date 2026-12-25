@@ -1069,3 +1069,8 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v45_birthday_signup (2026-12-25): data de nascimento pedida no cadastro (metadata 'birthday'),
 -- guardada em profile_private.birthday (protegida: só o dono e o admin leem). Trigger pp_birthday_sync
 -- copia a data para pessoas.birthday e discipulado.birthday (aniversariantes do Painel).
+
+-- v46_discipulado_individual (2026-12-25): DI no Gestão. di_slots (horários semanais do líder: dia, hora,
+-- duração, para todos/homens/mulheres, local) e di_bookings (DI marcado, respostas do questionário em
+-- answers jsonb, anotação do líder). RLS: discípulo vê/cancela só o seu; líder (host) e admin veem tudo.
+-- rpc di_busy(de, até) devolve só horários ocupados (sem nomes nem respostas). Trigger di_guard.

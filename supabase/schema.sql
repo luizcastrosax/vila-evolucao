@@ -1055,3 +1055,6 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v40_church_config: telão da igreja (live, louvor, eventos) numa tabela própria, só o admin grava, todos leem.
 --   Antes ficava no gear do perfil do admin e era apagado quando outro aparelho salvava o perfil com cópia antiga.
 -- v41_live_fixa: transmissão fixa no canal Sara Sede Alagoas (código e banco); ninguém grava a chave 'live'.
+
+-- v42_admin_progress: rpc admin_progress() (só admin) devolve o progresso de cada jogador para o módulo
+--   "🧪 Experiência do jogador". Modo teste do jogo (?teste=1) roda 100% local, sem Supabase.

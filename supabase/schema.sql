@@ -1081,3 +1081,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- d360_checkins (1 por semana, editável), d360_daily (encontro diário), d360_tasks, d360_replies.
 -- Leitura: d360_can_read(p) = o próprio, o líder direto pela árvore e os líderes principais (fora dos coiguais).
 -- Escrita só com aceite e com a aba liberada (d360_open(); o admin sempre pode).
+
+-- v48_disc_root_principal (2026-12-25): discipulado.root = registro próprio do líder principal (admin),
+-- só para lançar os próprios resultados de desafio; o app não mostra esse registro como discípulo.
+-- Também restaurou is_principal() ao texto original da v26.

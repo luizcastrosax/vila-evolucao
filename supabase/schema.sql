@@ -1074,3 +1074,10 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- duração, para todos/homens/mulheres, local) e di_bookings (DI marcado, respostas do questionário em
 -- answers jsonb, anotação do líder). RLS: discípulo vê/cancela só o seu; líder (host) e admin veem tudo.
 -- rpc di_busy(de, até) devolve só horários ocupados (sem nomes nem respostas). Trigger di_guard.
+
+-- v47_di_privacy_and_d360 (2026-12-25)
+-- DI: anotação do líder saiu de di_bookings.host_note para di_notes (RLS: só quem escreveu lê).
+-- Discípulo 360°: d360_settings (aba liberada para a equipe? padrão: não), d360_consent (aceite + data),
+-- d360_checkins (1 por semana, editável), d360_daily (encontro diário), d360_tasks, d360_replies.
+-- Leitura: d360_can_read(p) = o próprio, o líder direto pela árvore e os líderes principais (fora dos coiguais).
+-- Escrita só com aceite e com a aba liberada (d360_open(); o admin sempre pode).

@@ -1065,3 +1065,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- entram na lista de Pessoas da Gestão, sem duplicar (e-mail / conta). Novo discípulo
 -- cadastrado na árvore entra sozinho em Pessoas (trigger disc_to_pessoa).
 -- Funções: public.pessoa_from_member(...) [sem acesso para anon/authenticated], public.trg_disc_to_pessoa()
+
+-- v45_birthday_signup (2026-12-25): data de nascimento pedida no cadastro (metadata 'birthday'),
+-- guardada em profile_private.birthday (protegida: só o dono e o admin leem). Trigger pp_birthday_sync
+-- copia a data para pessoas.birthday e discipulado.birthday (aniversariantes do Painel).

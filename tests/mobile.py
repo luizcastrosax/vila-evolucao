@@ -278,7 +278,7 @@ with sync_playwright() as pw:
     # Novo líder se cadastra e fica aguardando
     click('#logoutBtn'); wait()
     assert page.locator('#startCard').is_visible()
-    click('#startBtn'); click('#authSwitch'); page.fill('#aname', 'Novo Líder'); page.fill('#aemail', 'novo@teste.com'); page.fill('#apass', 'segredo1'); click('#authGo'); wait(600)
+    click('#startBtn'); click('#authSwitch'); page.fill('#aname', 'Novo Líder'); page.fill('#aemail', 'novo@teste.com'); page.fill('#apass', 'segredo1'); page.fill('#abirth', '1990-04-12'); click('#authGo'); wait(600)
     assert st()['role'] == 'pending' and 'Cadastro em análise' in text('#cellBox') and st()['houses'] == 0
 
     # Admin aprova e vê as fotos e observações de qualquer célula

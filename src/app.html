@@ -162,7 +162,91 @@ body.play.menu .grid:not(:has([data-tab].on)){display:none}
 .party .card{max-height:86vh;overflow:auto}.party .big{font-size:74px;line-height:1;display:block;animation:pBounce 1s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}.party h2{font-size:28px;margin:10px 0 4px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25);letter-spacing:.3px}.party p{margin:4px 0 0;font-size:17px;font-weight:700;color:#fff8d6}.party small{display:block;margin-top:12px;opacity:.75;font-size:12px}
 .party .cf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:pFall linear forwards}
 @keyframes pIn{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}@keyframes pBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.08)}}@keyframes pRay{to{transform:rotate(360deg)}}@keyframes pFall{to{transform:translateY(110vh) rotate(720deg)}}
-</style></head><body>
+</style><style id="gestClean">
+/* ============ GESTÃO · LAYOUT CLEAN (só aparência; vale apenas no app de Gestão) ============ */
+.gestao{--g-bg:#f6f7f9;--g-card:#fff;--g-line:#e6e8ec;--g-line2:#eef0f3;--g-ink:#0f172a;--g-ink2:#334155;--g-mut:#64748b;--g-acc:#0f172a;--g-soft:#f1f5f9;-webkit-font-smoothing:antialiased}
+.gestao #crm{background:var(--g-bg);color:var(--g-ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;letter-spacing:-.005em}
+.gestao #crm h1,.gestao #crm h2,.gestao #crm h3,.gestao #crm h4,.gestao #crm .eyebrow{font-family:inherit!important;letter-spacing:-.01em}
+.gestao #crm h2{font-weight:650}
+/* topo */
+.gestao .crmBar{background:rgba(255,255,255,.92);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);color:var(--g-ink);border-bottom:1px solid var(--g-line)!important;box-shadow:none;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.gestao .crmBar img{width:30px;height:30px;border-radius:8px;filter:grayscale(1) contrast(1.15)}
+.gestao .crmTitle b{font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--g-ink)}
+.gestao .crmTitle small{color:var(--g-mut);font-weight:500;font-size:11.5px;letter-spacing:.08em}
+.gestao .crmUser button{background:transparent!important;color:var(--g-ink2)!important;border:1px solid var(--g-line)!important;border-radius:8px!important;min-height:32px;padding:4px 12px;font-size:13px;font-weight:500;box-shadow:none}
+.gestao .crmTick{background:var(--g-soft)!important;border-top:1px solid var(--g-line)!important;border-bottom:0!important;color:var(--g-ink2)!important;margin-bottom:-10px}
+.gestao .crmTick,.gestao .crmTick *{font-weight:500!important;font-size:12.5px!important;letter-spacing:0!important;text-transform:none!important;color:var(--g-ink2)!important;text-shadow:none!important}
+/* navegação */
+.gestao .crmNav{background:rgba(255,255,255,.96);border-top:1px solid var(--g-line);box-shadow:none}
+.gestao .crmNavBtn{color:var(--g-mut)!important;font-weight:500;font-size:11.5px!important;gap:4px}
+.gestao .crmNavBtn i{font-size:0!important;width:22px;height:22px;display:block;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat;filter:none!important}
+.gestao .crmNavBtn.on{color:var(--g-ink)!important;font-weight:650}
+.gestao .crmNavBtn.on i{filter:none!important}
+.gestao .crmNavBtn[data-k=painel]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='M7 15l4-4 3 3 5-6'/%3E%3C/svg%3E")}
+.gestao .crmNavBtn[data-k=pessoas]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5'/%3E%3Cpath d='M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2'/%3E%3C/svg%3E")}
+.gestao .crmNavBtn[data-k=disc]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='2.5' width='6' height='5' rx='1.2'/%3E%3Crect x='2.5' y='16.5' width='6' height='5' rx='1.2'/%3E%3Crect x='15.5' y='16.5' width='6' height='5' rx='1.2'/%3E%3Cpath d='M12 7.5v4.5M5.5 16.5V12h13v4.5'/%3E%3C/svg%3E")}
+.gestao .crmNavBtn[data-k=celulas]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5 9v11.5h14V9'/%3E%3Cpath d='M10 20.5v-6h4v6'/%3E%3C/svg%3E")}
+.gestao .crmNavBtn[data-k=ensino]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 5.5c3-1.3 6.3-1.3 9.5.5 3.2-1.8 6.5-1.8 9.5-.5v13c-3-1.3-6.3-1.3-9.5.5-3.2-1.8-6.5-1.8-9.5-.5z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E")}
+.gestao .crmNavBtn[data-k=mais]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+@media (min-width:900px){.gestao .crmNav{background:#fff;border-right:1px solid var(--g-line)}.gestao .crmNavBtn{font-size:14px!important}.gestao .crmNavBtn i{width:18px;height:18px}.gestao .crmNavBtn.on{background:var(--g-soft)!important}}
+/* cartões */
+.gestao .crmMain{padding-top:16px}
+.gestao .crmCard,.gestao #crm .crmHosted{background:var(--g-card);border:1px solid var(--g-line);border-radius:12px;box-shadow:none;padding:16px;margin-bottom:12px}
+.gestao .crmCard h3{font-size:15.5px;font-weight:650;color:var(--g-ink);margin-bottom:6px}
+.gestao #crm .muted,.gestao .crmCard>p.muted{color:var(--g-mut)}
+.gestao #crm small{color:var(--g-mut)}
+.gestao .supCard,.gestao .crmInstall{background:var(--g-card)!important;border:1px solid var(--g-line)!important}
+/* botões */
+.gestao #crm button,.gestao #placeDlg button{background:var(--g-acc);color:#fff;border:1px solid var(--g-acc);border-radius:9px;font-weight:600;box-shadow:none;text-shadow:none}
+.gestao #crm button.alt,.gestao #placeDlg button.alt{background:#fff;color:var(--g-ink);border:1px solid var(--g-line)}
+.gestao #crm button.warn{background:#fff;color:#b42318;border:1px solid #f1c4bf}
+.gestao #crm button:disabled{opacity:.45}
+.gestao #crm .btnLink,.gestao #placeDlg .btnLink{background:var(--g-acc)!important;color:#fff!important;border-radius:9px!important;font-weight:600}
+.gestao #crm input,.gestao #crm select,.gestao #crm textarea,.gestao #placeDlg input,.gestao #placeDlg select,.gestao #placeDlg textarea{border:1px solid var(--g-line);border-radius:9px;background:#fff;color:var(--g-ink)}
+.gestao #crm input:focus,.gestao #crm select:focus,.gestao #crm textarea:focus{outline:2px solid #94a3b8;outline-offset:0;border-color:#94a3b8}
+/* indicadores */
+.gestao .kpi{border:1px solid var(--g-line)!important;border-radius:12px!important;box-shadow:none!important;padding:14px!important}
+.gestao .kpi i{display:none}
+.gestao .kpi b{font:650 24px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--g-ink);letter-spacing:-.02em}
+.gestao .kpi small{color:var(--g-mut);font-size:12px}
+.gestao .termBtn{background:#fff!important;color:var(--g-ink)!important;border:1px solid var(--g-line)!important;border-radius:12px!important;box-shadow:none!important}
+.gestao .termBtn b{font-weight:650;font-size:14.5px;color:var(--g-ink)}
+.gestao .termBtn small{color:var(--g-mut)!important}
+.gestao .termBtn .termBar,.gestao .termBar{background:#eef0f3!important;height:6px!important}
+.gestao .termBar.sm{height:5px!important}
+/* listas e etiquetas */
+.gestao .crmRow{border-top:1px solid var(--g-line2)}
+.gestao .crmAv{background:var(--g-soft);color:var(--g-ink2);font-weight:650;font-size:12.5px}
+.gestao .crmRowMain b{font-weight:600}
+.gestao .crmTag{background:var(--g-soft);color:var(--g-ink2);font-weight:600}
+.gestao .crmTag.warn{background:#fef3f2;color:#b42318}
+.gestao .crmIcon{background:var(--g-soft)}
+.gestao .crmNext{color:var(--g-ink2)!important}
+.gestao .kpiDelta.up{color:#067647}.gestao .kpiDelta.down{color:#b42318}
+/* discipulado */
+.gestao .discTop{background:#fff;color:var(--g-ink);border:1px solid var(--g-line);border-radius:12px}
+.gestao .discTop b{color:var(--g-ink);font-weight:650}
+.gestao .discTop small{color:var(--g-mut)}
+/* ensino */
+.gestao .ensBar{background:#eef0f3;height:6px}
+.gestao .ensBar i{background:var(--g-acc)}
+.gestao .ensSec>summary>i{background:var(--g-soft);border-radius:10px;font-size:18px;width:36px;height:36px;color:var(--g-ink2)}
+.gestao .ensCourse{border:1px solid var(--g-line)!important;border-radius:12px!important;box-shadow:none!important;background:#fff!important}
+.gestao .ensCourse em{color:var(--g-ink2)}
+.gestao #crm .crmHosted .eyebrow,.gestao .ensH{color:var(--g-mut)}
+/* chips, desafios, relatórios */
+.gestao .desTabs button{background:#fff!important;border:1px solid var(--g-line)!important;color:var(--g-ink2)!important;font-weight:500}
+.gestao .desTabs button.on{background:var(--g-ink)!important;color:#fff!important;border-color:var(--g-ink)!important}
+.gestao .desRow{border-top-color:var(--g-line2)}
+.gestao .desNum{font-weight:650;color:var(--g-ink)}
+.gestao .xpRow,.gestao .desSideI,.gestao .repSideI{background:#fff}
+/* diálogos */
+.gestao #placeDlg{border:1px solid var(--g-line);border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.18)}
+.gestao #placeDlg #placeTitle{font-family:inherit!important;font-weight:650;letter-spacing:-.01em}
+.gestao #placeDlg #placeKind{color:var(--g-mut);letter-spacing:.06em}
+.gestao .discRow{background:#fff;border:1px solid var(--g-line);border-radius:10px}.gestao .discRow small{color:var(--g-mut)}.gestao .discRow b{font-weight:600}.gestao #crm .crmHosted h2{font-size:19px;line-height:1.25;font-weight:650}.gestao #crm .crmHosted .eyebrow{font-size:11px;letter-spacing:.08em}
+</style>
+</head><body>
 <nav class="tabbar" id="tabbar" aria-label="Menu do jogo"><button id="backGame" class="back">← Voltar ao jogo</button><div class="tabs" id="tabs" role="tablist"></div></nav>
 <header><div><strong><span class="logo">✦</span>EQUIPE EVOLUÇÃO</strong><nav><button id="profileBtn">Entrar</button><button id="logoutBtn" class="ghost" hidden>Sair</button></nav></div></header>
 <main><div class="eyebrow">Jornada das células</div><h1>Vila Evolução</h1><p class="lead">Maceió e Pilar são o tabuleiro e cada casa no mapa é uma célula de verdade. Caminhe, visite as células da rede, registre suas reuniões e suba no ranking.</p>
@@ -4810,7 +4894,7 @@ const cu=[['Pessoa','Geração','Culto','Nº do culto','Data','Pessoas levadas',
 const det=[['Pessoa','Geração','Desafio','Resultado','Desafio (meta)','%','Detalhe']];for(const p of D.people){for(const s of p.series)det.push([p.nome,p.gen,s.name+' (média por culto)',s.avg??'',s.target||'',s.target&&s.avg!=null?Math.round(Math.min(1,s.avg/s.target)*100)/100:'',repTrendTxt(s)]);for(const o of p.others)det.push([p.nome,p.gen,o.name+(o.money?' (R$)':''),o.done,o.target||'',o.pct==null?'':Math.round(o.pct*100)/100,o.info])}const s3=X.utils.aoa_to_sheet(det);s3['!cols']=[{wch:26},{wch:9},{wch:32},{wch:11},{wch:14},{wch:7},{wch:40}];s3['!autofilter']={ref:'A1:G'+det.length};X.utils.book_append_sheet(wb,s3,'Desafios por pessoa');
 const rk=[['Posição','Pessoa','Geração','% médio dos desafios']];D.rank.forEach((p,i)=>rk.push([i+1,p.nome,p.gen,Math.round(p.pct*100)/100]));const s4=X.utils.aoa_to_sheet(rk);s4['!cols']=[{wch:9},{wch:28},{wch:9},{wch:20}];X.utils.book_append_sheet(wb,s4,'Ranking');
 const pc=(ws,col,from,to)=>{for(let r=from;r<=to;r++){const c=ws[col+r];if(c&&typeof c.v==='number')c.z='0%'}};for(const [,ref] of pcs){const c=s1[ref];if(c&&typeof c.v==='number')c.z='0%'}pc(s3,'F',2,det.length);pc(s4,'D',2,rk.length);X.writeFile(wb,repFile(D,'xlsx'));toast('✅ Excel baixado.')}catch(er){toast(esc(er.message||String(er)))}}
-function renderCRM(){if(!window.GESTAO)return;crmInit();try{gestTicker()}catch(e){console.warn(e)}const nav=$('crmNav'),M=$('crmMain');if(!nav||!M)return;const park=$('crmPark')||(()=>{const d=document.createElement('div');d.id='crmPark';d.hidden=true;document.body.append(d);return d})();for(const el of [...M.querySelectorAll('.crmHosted')])park.append(el);nav.replaceChildren();for(const [k,ic,l] of CRM_NAV){if(!crmOK()&&k!=='painel')continue;const b=part('button','','crmNavBtn'+(k===CRM_VIEW?' on':''));b.type='button';b.append(part('i',ic),part('span',l));b.onclick=()=>crmGo(k);nav.append(b)}const sameV=renderCRM.last===CRM_VIEW+'|'+(typeof ENS_OPENC!=='undefined'?ENS_OPENC:''),sy=scrollY;M.replaceChildren();if(!crmOK())CRM_VIEW='painel';({painel:crmPainel,pessoas:crmPessoas,disc:m=>crmMove('discPanel',m),celulas:crmCelulas,ensino:crmEnsino,mais:crmMais,supervisao:crmSupervisao,termometro:crmTermometro,desafios:crmDesafios,relatorios:crmRelatorios}[CRM_VIEW]||crmPainel)(M);renderCRM.last=CRM_VIEW+'|'+(typeof ENS_OPENC!=='undefined'?ENS_OPENC:'');if(sameV&&sy)scrollTo(0,sy)}
+function renderCRM(){if(!window.GESTAO)return;crmInit();try{gestTicker()}catch(e){console.warn(e)}const nav=$('crmNav'),M=$('crmMain');if(!nav||!M)return;const park=$('crmPark')||(()=>{const d=document.createElement('div');d.id='crmPark';d.hidden=true;document.body.append(d);return d})();for(const el of [...M.querySelectorAll('.crmHosted')])park.append(el);nav.replaceChildren();for(const [k,ic,l] of CRM_NAV){if(!crmOK()&&k!=='painel')continue;const b=part('button','','crmNavBtn'+(k===CRM_VIEW?' on':''));b.type='button';b.dataset.k=k;b.append(part('i',ic),part('span',l));b.onclick=()=>crmGo(k);nav.append(b)}const sameV=renderCRM.last===CRM_VIEW+'|'+(typeof ENS_OPENC!=='undefined'?ENS_OPENC:''),sy=scrollY;M.replaceChildren();if(!crmOK())CRM_VIEW='painel';({painel:crmPainel,pessoas:crmPessoas,disc:m=>crmMove('discPanel',m),celulas:crmCelulas,ensino:crmEnsino,mais:crmMais,supervisao:crmSupervisao,termometro:crmTermometro,desafios:crmDesafios,relatorios:crmRelatorios}[CRM_VIEW]||crmPainel)(M);try{for(const h of M.querySelectorAll('.crmCard>h3,.termBtn>b'))if(h.childNodes.length===1&&h.firstChild.nodeType===3)h.textContent=h.textContent.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u,'')}catch(e){}renderCRM.last=CRM_VIEW+'|'+(typeof ENS_OPENC!=='undefined'?ENS_OPENC:'');if(sameV&&sy)scrollTo(0,sy)}
 
 /* ============ RANKING DOS JOGADORES (visível para todos os membros) ============ */
 function playersRank(){const lvOf=pp=>pp.id===ME?.id&&active()?levelOf(active())+1:(pp.level||1);return N.people.filter(x=>['disciple','leader','admin'].includes(x.role)).map(pp=>({pp,lv:lvOf(pp),pk:playerPat(pp.id)})).sort((a,b)=>(b.lv-a.lv)||(PAT_RANK(b.pk)-PAT_RANK(a.pk))||a.pp.name.localeCompare(b.pp.name,'pt'))}

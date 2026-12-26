@@ -1099,3 +1099,6 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 
 -- Edge Function d360aviso (2026-12-26): sinal vermelho do 360° avisa o celular do líder direto e dos principais,
 -- com texto sem nome nem motivo. Usa push_vapid/push_subs/push_log; não altera a função push do jogo.
+
+-- 2026-12-26: assistente de IA do 360° retirado do app. Decisão do Luiz: o que o discípulo escreve fica só no aplicativo;
+-- não ligar IA externa ao 360°. d360_chat, d360_ai_key e d360_settings.ai ficaram sem uso.

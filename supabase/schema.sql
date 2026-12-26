@@ -1085,3 +1085,8 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- v48_disc_root_principal (2026-12-25): discipulado.root = registro próprio do líder principal (admin),
 -- só para lançar os próprios resultados de desafio; o app não mostra esse registro como discípulo.
 -- Também restaurou is_principal() ao texto original da v26.
+
+-- v49/v50 Parceiro de Deus com comprovante (2026-12-26): pdd_gifts (um lançamento por oferta: valor,
+-- forma pix/cartao/dinheiro, comprovante obrigatório no Pix e no cartão, valor informado e conferência
+-- pela leitura do comprovante). Arquivos no bucket privado 'pdd' (pasta = id de quem enviou); leem o dono
+-- e os líderes principais. O total do mês vira o resultado 'parceiro' em desafio_resultados.

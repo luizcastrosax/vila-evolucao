@@ -1096,3 +1096,6 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- a IA, gravada só pela Edge Function d360ia), d360_ai_key (chave do Gemini, sem acesso pelo app) e d360_settings.ai.
 -- Leitura pela mesma regra d360_can_read. O discípulo não apaga o próprio alerta (trigger d360_keep_flag);
 -- quem libera é o líder, por d360_clear_flag(p). d360_set_ai_key(p) é só do administrador.
+
+-- Edge Function d360aviso (2026-12-26): sinal vermelho do 360° avisa o celular do líder direto e dos principais,
+-- com texto sem nome nem motivo. Usa push_vapid/push_subs/push_log; não altera a função push do jogo.

@@ -1090,3 +1090,9 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- forma pix/cartao/dinheiro, comprovante obrigatório no Pix e no cartão, valor informado e conferência
 -- pela leitura do comprovante). Arquivos no bucket privado 'pdd' (pasta = id de quem enviou); leem o dono
 -- e os líderes principais. O total do mês vira o resultado 'parceiro' em desafio_resultados.
+
+-- v51_d360_jornada_28_dias (2026-12-26): teste "O que está me travando?" e jornada de 28 dias na aba 360°.
+-- d360_tests (respostas, atividades feitas, alerta r=risco de vida / i=não está seguro), d360_chat (conversa com
+-- a IA, gravada só pela Edge Function d360ia), d360_ai_key (chave do Gemini, sem acesso pelo app) e d360_settings.ai.
+-- Leitura pela mesma regra d360_can_read. O discípulo não apaga o próprio alerta (trigger d360_keep_flag);
+-- quem libera é o líder, por d360_clear_flag(p). d360_set_ai_key(p) é só do administrador.

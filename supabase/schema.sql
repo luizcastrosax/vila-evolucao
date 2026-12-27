@@ -1102,3 +1102,7 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 
 -- 2026-12-26: assistente de IA do 360° retirado do app. Decisão do Luiz: o que o discípulo escreve fica só no aplicativo;
 -- não ligar IA externa ao 360°. d360_chat, d360_ai_key e d360_settings.ai ficaram sem uso.
+
+-- v52_d360_perguntas_ao_lider (2026-12-26): d360_asks, perguntas da jornada ao líder, com resposta no app.
+-- Leitura por d360_can_read. O trigger d360_ask_guard só deixa o discípulo perguntar (10 por dia) e marcar como lida,
+-- e só deixa quem cuida responder. d360aviso também avisa pergunta (líder direto) e resposta (discípulo).

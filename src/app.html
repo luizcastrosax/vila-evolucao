@@ -303,6 +303,20 @@ body.play.menu .grid:not(:has([data-tab].on)){display:none}
 .crmNavBtn[data-k=d360]{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M15.5 8.5l-2 5-5 2 2-5z'/%3E%3C/svg%3E")}
 .diDlg .diQ{border:1px solid #e3e6eb;border-radius:14px;padding:12px;margin:10px 0}.diDlg .diQ legend{font-weight:700;padding:0 4px}.diDlg .diQ p{margin:2px 0 8px}.diDlg .diOps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.diDlg .diOps input{width:auto;margin:0;min-height:0}.diDlg .diOps .chip{flex-direction:row;width:auto;font-weight:500;line-height:1.2;display:inline-flex;align-items:center;gap:4px;border:1px solid #d6dae1;border-radius:999px;padding:6px 10px;font-size:.92em}.diDlg .diOps .chip:has(input:checked){background:#111827;color:#fff;border-color:#111827}.diDlg textarea{width:100%;box-sizing:border-box}
 .diDlg .diSlots{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.diDlg .diDay{flex-basis:100%;margin-top:8px;text-transform:capitalize}.diDlg .diSlot{min-width:78px}.diDlg .diAns{border-left:3px solid #111827;padding:4px 10px;margin:10px 0}.diDlg .diAns p{margin:2px 0}.diDlg .diSlotForm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.diDlg .act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.gestao .crmFold{border-left:4px solid #111827;padding-top:0}
+.gestao .crmFoldHd{margin:0 -16px;padding:15px 16px;width:calc(100% + 32px);border-radius:0 10px 10px 0;background:#fff;min-height:58px;align-items:center}
+.gestao .crmFoldHd b{font-size:17px;font-weight:750;letter-spacing:-.015em;color:#0b1220}
+.gestao .crmFoldHd i{width:26px;height:26px;border:0;transform:none;margin:0;border-radius:50%;background:#f1f5f9;position:relative}
+.gestao .crmFoldHd i::after{content:'';position:absolute;left:9px;top:7px;width:7px;height:7px;border-right:2px solid #334155;border-bottom:2px solid #334155;transform:rotate(45deg)}
+.gestao .crmFold.shut>.crmFoldHd i{transform:none;margin:0}
+.gestao .crmFold.shut>.crmFoldHd i::after{transform:rotate(-45deg);left:7px;top:9px}
+.gestao .crmFold.shut{padding-bottom:0}
+.gestao .crmFold:not(.shut){border-color:#cbd5e1;border-left-color:#111827;box-shadow:0 2px 10px rgba(15,23,42,.07)}
+.gestao .crmFold:not(.shut)>.crmFoldHd{background:#f1f5f9;border-bottom:1px solid #e2e8f0;border-radius:0 10px 0 0;margin-bottom:14px}
+.gestao .crmFold:not(.shut)>.crmFoldHd i{background:#111827}
+.gestao .crmFold:not(.shut)>.crmFoldHd i::after{border-color:#fff}
+.gestao .crmCard:not(.crmFold)>h3{font-size:17px;font-weight:750;color:#0b1220;padding-left:10px;border-left:4px solid #111827;line-height:1.25}
+.gestao .crmFold .crmCard h3,.gestao .crmFold h3{font-size:15px}
 </style>
 </head><body>
 <nav class="tabbar" id="tabbar" aria-label="Menu do jogo"><button id="backGame" class="back">← Voltar ao jogo</button><div class="tabs" id="tabs" role="tablist"></div></nav>

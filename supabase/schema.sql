@@ -1107,5 +1107,5 @@ create index if not exists pessoas_email on public.pessoas (email) where email i
 -- Leitura por d360_can_read. O trigger d360_ask_guard só deixa o discípulo perguntar (10 por dia) e marcar como lida,
 -- e só deixa quem cuida responder. d360aviso também avisa pergunta (líder direto) e resposta (discípulo).
 
--- v51_livro_dos_sonhos (a aplicar): dream_books (um registro por pessoa, ano e área; RLS só o dono)
+-- v51_livro_dos_sonhos (2026-12-27, aplicada): dream_books (um registro por pessoa, ano e área; RLS só o dono)
 -- e bucket privado 'sonhos' para as imagens (pasta = id do dono; só o dono lê).

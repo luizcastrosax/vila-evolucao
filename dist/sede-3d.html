@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vila Evolução · Sede em 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#bddce3;color:white;font:500 15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;background:linear-gradient(#93c5dc,#e6e6ce 58%,#c9d1b4)}
+header,footer{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+header{top:max(12px,env(safe-area-inset-top));align-items:flex-start}footer{bottom:max(16px,env(safe-area-inset-bottom));align-items:flex-end}
+.panel,button{color:#fff;background:#173936ed;border:1px solid #ffffff59;border-radius:15px;padding:10px 14px}strong,small{display:block}small{color:#dcebe4;margin-top:3px}button{pointer-events:auto;font:inherit;font-weight:650;min-height:44px;cursor:pointer}
+#pad{border-radius:50%;width:96px;height:96px;background:#193c3977;border:2px solid #fff9;display:grid;place-items:center;pointer-events:auto;touch-action:none}
+#knob{border-radius:50%;width:38px;height:38px;background:#fff9;pointer-events:none}#enter{background:#775823}#status{position:fixed;top:32%;left:8%;right:8%;text-align:center}#status:empty{display:none}
+</style>
+<canvas id="view" aria-label="Quarteirão da igreja em três dimensões"></canvas>
+<header><div class="panel"><strong>Sara Nossa Terra</strong><small id="hint">Caminhe até a entrada da sede</small></div><button id="leave" hidden>Voltar ao mapa</button></header>
+<div id="status" role="status" class="panel"></div>
+<footer><div id="pad" aria-label="Controle de movimento"><div id="knob"></div></div><button id="enter" hidden>Entrar no culto</button></footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), view=el('view'), embedded=parent!==window;
+const params=new URLSearchParams(location.hash.slice(1));
+el('leave').hidden=!embedded;
+function notify(action){if(embedded)parent.postMessage({scene:'sede3d',action},location.origin)}
+el('leave').onclick=()=>notify('leave');
+function scene(){
+  const gl=view.getContext('webgl',{alpha:true,antialias:true});
+  if(!gl)throw Error('O 3D precisa de WebGL. Ative a aceleração gráfica ou volte ao mapa.');
+  const vertex=`
+    attribute vec3 point,color; varying vec3 tint;
+    uniform vec3 eye,right,up,forward; uniform vec2 lens;
+    void main(){vec3 d=point-eye;float z=dot(d,forward);
+    gl_Position=vec4(dot(d,right)*lens.x,dot(d,up)*lens.y,1.002*z-.20,z);
+    tint=mix(color,vec3(.73,.84,.86),smoothstep(22.,90.,z)*.76);}`;
+  const fragment='precision mediump float; varying vec3 tint; void main(){gl_FragColor=vec4(tint,1.);}';
+  const program=gl.createProgram();
+  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error('Falha ao preparar a cena 3D.');
+    gl.attachShader(program,shader);
+  }
+  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Falha ao iniciar o 3D.');
+  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
+  const uniform=name=>gl.getUniformLocation(program,name);
+  const camLoc=['eye','right','up','forward','lens'].map(uniform);
+  const loc=['point','color'].map(n=>gl.getAttribLocation(program,n));
+  loc.forEach(i=>gl.enableVertexAttribArray(i));
+  let mesh=[],transform=null;
+  const colors=new Map();
+  function rgb(hex){
+    if(!colors.has(hex)){const n=parseInt(hex.slice(1),16);colors.set(hex,[(n>>16)/255,(n>>8&255)/255,(n&255)/255])}
+    return colors.get(hex);
+  }
+  function face(a,b,c,d,col,light){
+    const color=rgb(col);
+    for(let p of [a,b,c,a,c,d]){
+      if(transform)p=transform(p);
+      mesh.push(...p,...color.map(v=>Math.min(1,v*light)));
+    }
+  }
+  function box(x,y,z,w,h,l,col){
+    const a=x-w/2,b=x+w/2,f=z+l/2,k=z-l/2,t=y+h;
+    face([a,y,f],[b,y,f],[b,t,f],[a,t,f],col,1);
+    face([b,y,k],[a,y,k],[a,t,k],[b,t,k],col,.68);
+    face([b,y,f],[b,y,k],[b,t,k],[b,t,f],col,.77);
+    face([a,y,k],[a,y,f],[a,t,f],[a,t,k],col,.9);
+    face([a,t,f],[b,t,f],[b,t,k],[a,t,k],col,1.1);
+  }
+  function disc(x,y,z,w,d,col){
+    for(let i=0;i<16;i++){const a=i*Math.PI/8,b=a+Math.PI/8;
+      face([x,y,z],[x+w*Math.cos(a),y,z+d*Math.sin(a)],[x+w*Math.cos(b),y,z+d*Math.sin(b)],[x,y,z],col,1)}
+  }
+  // Rua, passeio e chegada à sede.
+  box(0,-.42,0,100,.35,100,'#74917b');box(0,-.09,5,57,.1,7,'#57636a');
+  for(let x=-27;x<27;x+=4)box(x,.015,5,1.9,.012,.10,'#e0c99a');
+  box(0,-.06,-.75,55,.15,4.45,'#d7c9b4');box(0,-.06,11,55,.15,4.8,'#ccbfa8');
+  for(let x=-24;x<25;x+=2)box(x,.091,-.75,.025,.005,4.4,'#baae99');
+  for(let z=2;z<9;z+=1.05)box(0,.02,z,2,.012,.45,'#e1dfcd');
+  const purple='#59426f',cream='#f2e8d7',gold='#e2ab50';
+  box(0,.09,-6.3,10,3.6,6.6,cream);box(0,3.35,-6.25,10.3,.65,6.9,purple);
+  box(0,3.32,-2.76,10.3,.10,.18,gold);
+  box(3.55,.09,-5.6,1.7,6.6,2.8,cream);box(3.55,6.5,-5.6,1.9,.25,2.95,purple);
+  box(3.55,6.75,-5.5,.17,1.55,.18,gold);box(3.55,7.62,-5.5,.86,.16,.18,gold);
+  for(const x of [-3.5,-2.45,2.45,3.5]){
+    box(x,1.04,-2.95,.82,1.55,.14,purple);box(x,1.12,-2.84,.66,1.38,.06,'#8ebbc3');
+  }
+  box(0,.10,-2.93,2.45,2.78,.21,'#755e49');
+  for(const x of [-.56,.56]){box(x,.12,-2.76,1.05,2.55,.10,'#708f94');box(x*.28,1.02,-2.66,.055,.35,.06,gold)}
+  box(0,2.83,-2.9,3.35,.18,1.05,purple);box(0,.09,-2.41,3.24,.13,1.02,'#c1a887');
+  // Letreiro fixo no plano frontal, com profundidade testada pelo WebGL.
+  const sign=document.createElement('canvas');sign.width=150;sign.height=18;
+  const ink=sign.getContext('2d');ink.font='bold 15px sans-serif';ink.textAlign='center';
+  ink.fillText('SARA NOSSA TERRA',75,15);
+  const pixels=ink.getImageData(0,0,150,18).data;
+  for(let row=0;row<18;row++)for(let col=0;col<150;col++){
+    if(pixels[(row*150+col)*4+3]<85)continue;
+    const a=(col-75)*.041,b=3.95-row*.032;
+    face([a,b,-2.78],[a+.041,b,-2.78],[a+.041,b-.032,-2.78],[a,b-.032,-2.78],'#f8e7c0',1);
+  }
+  for(const side of [-1,1]){
+    box(side*3.37,.09,-2.45,2.15,.33,.62,'#a47656');
+    for(let i=0;i<6;i++){
+      const px=side*(2.53+i*.32),h=.22+.08*(i%2);
+      box(px,.39,-2.44,.39,h,.43,i%2?'#567b51':'#65895c');
+      box(px,.38+h,-2.38,.12,.10,.13,i%2?'#e6a47d':'#cb7774');
+    }
+  }
+  // Caixilhos e reflexos em diagonal acompanham a fachada.
+  for(const px of [-3.5,-2.45,2.45,3.5]){
+    box(px,1.72,-2.79,.7,.04,.03,'#58777d');
+    face([px-.29,2.42,-2.798],[px-.10,2.42,-2.798],[px+.29,1.86,-2.798],[px+.10,1.86,-2.798],'#acd1cf',1);
+  }
+  const walls=['#b98265','#b3bfaa','#d8c797','#9cabb3'];
+  for(let i=0;i<8;i++){
+    const x=(i<4?-1:1)*(9+(i%4)*5),h=2.9+(i%3)*.45;
+    box(x,0,-6.2,4.5,h,5.7,walls[i%4]);box(x,h,-6.2,4.7,.25,6,'#a56950');
+    box(x-.95,.1,-3.29,.84,2.05,.12,'#685648');box(x+.8,1,-3.28,1.15,1,.12,'#75999f');
+  }
+  for(const x of [-6.8,6.8,-16,16]){
+    disc(x+.65,.102,-1.2,1.47,.42,'#abac92');
+    box(x,.1,-1.3,.28,3.75,.28,'#937254');
+    for(let i=0;i<9;i++){
+      const a=i*2*Math.PI/9,dx=Math.cos(a),dz=Math.sin(a);
+      const p=[x,3.88,-1.3], tip=[x+dx*2.0,3.12,-1.3+dz*2.0];
+      face(p,[x+dx*.85-dz*.24,4.13,-1.3+dz*.85+dx*.24],tip,[x+dx*.85+dz*.24,4,-1.3+dz*.85-dx*.24],i%2?'#457b57':'#61966a',1);
+    }
+  }
+  function buffer(data,usage){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),usage);return b}
+  const worldCount=mesh.length/6,worldBuffer=buffer(mesh,gl.STATIC_DRAW),actorBuffer=gl.createBuffer();
+  const skins=['#f5c79c','#c58b62','#85523d','#e0a97e','#5e3a2a'],coats=['#42856e','#3d6494','#c56845','#8165a4','#d4a72c','#2f3036','#a33a57','#e9e4d8'];
+  const skin=skins[Number(params.get('skin'))]||skins[0],coat=coats[Number(params.get('coat'))]||coats[0],hair=Number(params.get('hair'))||0;
+  let x=0,z=10.5,yaw=0,facing=0,step=0,stickX=0,stickY=0,near=false,previous=0;
+  function avatar(moving){
+    mesh=[];const floor=(z>8.55||z<1.46) ? .105 : .035;
+    disc(x+.07,floor+.012,z+.05,.45,.24,'#646b66');
+    const ang=Math.cos(facing),s=Math.sin(facing),bob=moving?Math.abs(Math.sin(step))*.035:0;
+    transform=([u,v,w])=>[x+u*ang+w*s,floor+v+bob,z-u*s+w*ang];
+    box(0,.85,0,.55,.57,.34,coat);box(0,1.42,0,.35,.4,.34,skin);
+    box(-.083,1.63,-.175,.038,.035,.015,'#352e2a');box(.083,1.63,-.175,.038,.035,.015,'#352e2a');
+    if(hair!==4){box(0,1.74,.007,.38,.13,.36,'#443329');box(0,hair===5?1.43:1.62,.14,.37,hair===5 ? .35 : .17,.09,'#443329')}
+    if(hair===1)for(const side of [-1,1])box(side*.18,1.47,.04,.065,.31,.23,'#443329');
+    if(hair===2)for(let i=0;i<3;i++)box((i-1)*.10,1.84,.01,.13,.045+(i%2)*.045,.24,'#493730');
+    if(hair===3)box(0,1.83,.09,.22,.12,.18,'#493730');
+    box(0,.86,-.005,.56,.055,.35,'#524738');
+    box(0,1.32,.174,.43,.018,.015,'#ddd3bb');
+    for(const side of [-1,1]){
+      const swing=moving?side*Math.sin(step)*.22:0;
+      box(side*.145,.16,swing,.22,.7,.24,'#344b60');box(side*.145,.04,swing-.045,.235,.16,.32,'#433d38');
+      box(side*.345,1.08,-swing,.16,.28,.21,coat);box(side*.345,.88,-swing,.145,.24,.17,skin);
+    }
+    transform=null;
+  }
+  const keys=new Set();
+  const enter=()=>{if(!near)return;if(embedded)notify('church');else el('status').textContent='Você chegou à sede. No jogo, esta porta abre o culto do seu perfil.'};
+  el('enter').onclick=enter;
+  onkeydown=e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key.toLowerCase());if(!e.repeat&&e.key.toLowerCase()==='e')enter();if(e.key==='Escape')notify('leave')};
+  onkeyup=e=>keys.delete(e.key.toLowerCase());
+  const pad=el('pad'),knob=el('knob');let padId=null,lookId=null,lastX=0;
+  function drag(e){const r=pad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/32,b=(e.clientY-r.top-r.height/2)/32,k=Math.max(1,Math.hypot(a,b));stickX=a/k;stickY=b/k;knob.style.transform='translate('+stickX*26+'px,'+stickY*26+'px)'}
+  pad.onpointerdown=e=>{if(padId!==null)return;padId=e.pointerId;pad.setPointerCapture(padId);drag(e)};
+  pad.onpointermove=e=>{if(e.pointerId===padId)drag(e)};
+  function resetStick(){padId=null;stickX=stickY=0;knob.style.transform=''}
+  pad.onlostpointercapture=resetStick;
+  view.onpointerdown=e=>{if(lookId!==null)return;lookId=e.pointerId;lastX=e.clientX;view.setPointerCapture(lookId)};
+  view.onpointermove=e=>{if(e.pointerId===lookId){yaw-=(e.clientX-lastX)*.009;lastX=e.clientX}};
+  view.onlostpointercapture=()=>{lookId=null};
+  onblur=()=>{keys.clear();resetStick();lookId=null};
+  function draw(b,count){gl.bindBuffer(gl.ARRAY_BUFFER,b);loc.forEach((l,i)=>gl.vertexAttribPointer(l,3,gl.FLOAT,false,24,i*12));gl.drawArrays(gl.TRIANGLES,0,count)}
+  function frame(t){
+    const dt=Math.min(.05,(t-(previous||t))/1000);previous=t;
+    let a=stickX+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
+    let b=stickY+Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
+    yaw+=(Number(keys.has('q'))-Number(keys.has('r')))*dt*1.7;
+    const mag=Math.hypot(a,b),moving=mag>.09,run=keys.has('shift')||Math.hypot(stickX,stickY)>.85;
+    const cs=Math.cos(yaw),sn=Math.sin(yaw);
+    if(moving){const k=1/Math.max(1,mag),dx=(a*cs+b*sn)*k,dz=(-a*sn+b*cs)*k;
+      const speed=run?4.2:2.45;
+      x=Math.max(-21,Math.min(21,x+dx*dt*speed));z=Math.max(-2.05,Math.min(12.6,z+dz*dt*speed));
+      facing=Math.atan2(-dx,-dz);step+=dt*(run?11:7);
+    }
+    near=Math.abs(x)<1.8&&z<-.8;el('enter').hidden=!near;
+    const hint=near?'Você chegou à porta da igreja':'Entrada da sede · '+Math.round(Math.hypot(x,z+2.3))+' m';
+    if(el('hint').textContent!==hint)el('hint').textContent=hint;
+    const dpr=Math.min(devicePixelRatio||1,1.6),w=Math.max(1,Math.round(view.clientWidth*dpr)),h=Math.max(1,Math.round(view.clientHeight*dpr));
+    if(view.width!==w||view.height!==h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
+    const distance=5,pitch=.24,cp=Math.cos(pitch),sp=Math.sin(pitch);
+    gl.uniform3f(camLoc[0],x+sn*distance,2.8,z+cs*distance);
+    gl.uniform3f(camLoc[1],cs,0,-sn);gl.uniform3f(camLoc[2],-sn*sp,cp,-cs*sp);gl.uniform3f(camLoc[3],-sn*cp,-sp,-cs*cp);
+    gl.uniform2f(camLoc[4],1.28*h/w,1.28);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    draw(worldBuffer,worldCount);avatar(moving);gl.bindBuffer(gl.ARRAY_BUFFER,actorBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.DYNAMIC_DRAW);draw(actorBuffer,mesh.length/6);
+    requestAnimationFrame(frame);
+  }
+  view.addEventListener('webglcontextlost',e=>{e.preventDefault();el('status').textContent='Renderização interrompida. Reabra a cena para continuar.'});
+  requestAnimationFrame(frame);
+}
+try{scene()}catch(err){el('status').textContent=err.message;el('pad').hidden=true}
+</script></html>

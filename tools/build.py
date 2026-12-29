@@ -34,6 +34,7 @@ assert '<base href="../">' in gsub
 # endereço antigo continua funcionando: redireciona para a pasta nova
 (dist / 'gestao.html').write_text('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111111"><title>Equipe Evolução Gestão</title><link rel="manifest" href="./gestao.webmanifest"><link rel="apple-touch-icon" href="./gestao-192.png"><script>location.replace("./gestao/"+location.search+location.hash)</script></head><body style="font-family:system-ui;padding:24px">Abrindo a Gestão… <a href="./gestao/">toque aqui</a> se não abrir.</body></html>', encoding='utf-8')
 import shutil
+shutil.copyfile(src / 'sede-3d.html', dist / 'sede-3d.html')
 shutil.copyfile(src / 'supabase.js', dist / 'supabase.js')
 for f in ('gestao.webmanifest', 'gestao-192.png', 'gestao-512.png'):
     shutil.copyfile(src / f, dist / f)
@@ -41,7 +42,7 @@ shutil.copytree(src / 'biblia', dist / 'biblia', dirs_exist_ok=True)
 cfg = dist / 'config.js'
 if not cfg.exists():  # nunca sobrescreve as chaves já preenchidas
     cfg.write_text((src / 'config.example.js').read_text(encoding='utf-8'), encoding='utf-8')
-files = ['vila-offline.html', 'vila-192.png', 'vila-512.png', 'app.webmanifest', 'supabase.js']
+files = ['vila-offline.html', 'sede-3d.html', 'vila-192.png', 'vila-512.png', 'app.webmanifest', 'supabase.js']
 hashes = {f: hashlib.sha256((dist / f).read_bytes()).hexdigest() for f in files}
 version = hashlib.sha256(''.join(hashes.values()).encode()).hexdigest()[:16]
 sw = (src / 'vila-sw.template.js').read_text(encoding='utf-8')

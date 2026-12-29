@@ -3377,7 +3377,7 @@ const tg=targetOf(p),tc=tg.church?'#6b2fa0':tg.cell?'#d1452f':'#e07b1a';if(tg){c
 g.restore();g.save();g.translate(r,r);const ang=Math.atan2(pl.vy||0,pl.vx||pl.dir||1);g.rotate(ang);g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-5,-5);g.lineTo(-2,0);g.lineTo(-5,5);g.closePath();g.fill();g.fillStyle='#1f6a55';g.beginPath();g.moveTo(5.5,0);g.lineTo(-3.6,-3.6);g.lineTo(-1.2,0);g.lineTo(-3.6,3.6);g.closePath();g.fill();g.restore();
 g.strokeStyle='#fbfaf2';g.lineWidth=3;g.beginPath();g.arc(r,r,r-2,0,7);g.stroke();g.fillStyle='#1d493a';g.font='800 9px system-ui';g.textAlign='center';g.fillText('N',r,11)}
 $('radar').onclick=()=>{wide=true;toast('🗺️ Cidade inteira: 🟢 piscando = quem está jogando agora. Toque numa célula, num bairro ou numa pessoa.')};$('wideBack').onclick=e=>{e.stopPropagation();wide=false};
-let last=0;function frame(t){if(GESTAO)return;const raw=last?(t-last)/1000:0,dt=Math.min(.05,raw),mdt=Math.min(.1,raw);last=t;update(mdt);stepCars(mdt);liveTick(dt);stepSheep(dt);draw(t);drawRadar(t,active());renderMissionPill(active());requestAnimationFrame(frame)}
+let last=0;function frame(t){if(GESTAO)return;const raw=last?(t-last)/1000:0,dt=Math.min(.05,raw),mdt=Math.min(.1,raw);last=t;if(document.getElementById('sede3dDialog')?.open){liveTick(dt);requestAnimationFrame(frame);return}update(mdt);stepCars(mdt);liveTick(dt);stepSheep(dt);draw(t);drawRadar(t,active());renderMissionPill(active());requestAnimationFrame(frame)}
 /* ---------- entrada ---------- */
 const KEYS=['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','shift'];
 addEventListener('keydown',e=>{const tag=e.target.tagName;if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'||modal())return;const k=e.key.toLowerCase();if(KEYS.includes(k)){keys.add(k);if(k.startsWith('arrow')&&(e.target===cv||e.target===document.body))e.preventDefault()}if((k==='e'||k===' '||k==='enter')&&e.target===cv){e.preventDefault();interact()}});
@@ -5506,6 +5506,7 @@ function findList(k){const A=(x,y)=>areaAt(x,y)?.name||'';if(['square','trail','
 function openSede3D(){
   const profile=active();if(!profile)return openAuth();
   const dialog=document.createElement('dialog'),frame=document.createElement('iframe');
+  dialog.id='sede3dDialog';
   dialog.setAttribute('aria-label','Quarteirão da sede em 3D');
   dialog.style.cssText='padding:0;border:0;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:hidden';
   frame.title='Explorar a sede em 3D';

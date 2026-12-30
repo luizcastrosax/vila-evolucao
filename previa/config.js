@@ -1,0 +1,1 @@
+window.VILA_CONFIG={};

@@ -18,9 +18,10 @@ srv = ThreadingHTTPServer(('127.0.0.1', 0), partial(H, directory=DIST)); Thread(
 url = 'http://127.0.0.1:%d' % srv.server_port
 # (nome, x, y, zoom, com_interface)
 VISTAS = [
-    ('1-entrada',     4335, 11118, 2.6),   # chegando ao Centro pela via que vem de Jaraguá
-    ('2-exploracao',  4262, 11058, 2.6),   # trecho de rua entre o Teatro Deodoro e a Catedral
-    ('3-aproximacao', 4136, 10978, 4.2),   # personagem diante da Catedral (missão 1 e "Entrar")
+    # o percurso foi recomposto (Catedral ao sul da avenida, Teatro na Praça Deodoro): as vistas seguem o calçadão
+    ('1-entrada',     4346, 11080, 2.6),   # chegando pela avenida que vem de Jaraguá: a Catedral já aparece
+    ('2-exploracao',  4270, 11074, 2.6),   # pela lateral da Catedral, entre ela e a Sara Nossa Terra
+    ('3-aproximacao', 4228, 11088, 2.6),   # no adro, diante da porta ("Entrar: Catedral do Centro")
 ]
 INIT = """window.__now='2026-12-09T10:00:00-03:00';window.WELCOME_TEST=0;
 (()=>{let s=12345;Math.random=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}})();"""
@@ -36,8 +37,8 @@ with sync_playwright() as pw:
         pg.evaluate(f"(()=>{{teleport({x},{y});cam.x={x};cam.y={y};cam.s={z};parts.length=0}})()")
         pg.wait_for_timeout(1800)
         # sem os avisos que passam por cima (são temporários e mudam a cada execução)
-        pg.evaluate("document.querySelectorAll('#toasts .toast,#notice').forEach(e=>e.remove())")
-        pg.evaluate(f"(()=>{{cam.x={x};cam.y={y};cam.s={z}}})()"); pg.wait_for_timeout(400)
+        pg.evaluate("document.querySelectorAll('#toasts .toast').forEach(e=>e.remove());const nt=document.getElementById('notice');if(nt)nt.style.visibility='hidden'")
+        pg.wait_for_timeout(400)  # a câmera fica no enquadramento que o jogo escolhe para o lugar
         pg.screenshot(path=f'{OUT}/{nome}.png')
         # caminhada: segura a seta para a esquerda e fotografa no meio do passo
         pg.keyboard.down('ArrowLeft'); pg.wait_for_timeout(650)

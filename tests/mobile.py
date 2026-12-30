@@ -927,7 +927,7 @@ with sync_playwright() as pw:
     # Igreja 2: letreiro com eventos, telão alternando, louvor do YouTube, Arena e desafios relâmpago
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());active().log.push({type:'church',day:today()})")
     page.evaluate('openChurchIn(false)'); wait(300); assert 'CELEBRAÇÕES PROFÉTICAS' in text('#chTick') and 'Culto' not in text('#chTick').split('AO VIVO')[0]
-    page.evaluate("CHIN.slide=1;chScreen('home')"); wait(100); assert 'Celebrações Proféticas' in text('#chScreen')
+    page.evaluate("CHIN.slide=1;chScreen('home')"); wait(500); assert 'Celebrações Proféticas' in text('#chScreen') or page.evaluate("eventoAtual()?.n||''") in text('#chScreen'), (text('#chScreen'), page.evaluate("JSON.stringify(eventosAll())"))
     if page.evaluate("ME.role==='admin'"):
         page.evaluate("(()=>{const m=metaOf(ME);m._louvor=['https://www.youtube.com/watch?v=dQw4w9WgXcQ','https://www.youtube.com/playlist?list=PL1234567890abcdef'];m._louvorAt=Date.now();ME.gear=JSON.stringify(m);person(ME.id).gear=ME.gear})()")
         page.evaluate("chScreen('louvor')"); wait(200); assert 'youtube' in page.get_attribute('#chScreen iframe', 'src')

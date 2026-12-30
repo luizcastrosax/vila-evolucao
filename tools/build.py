@@ -38,6 +38,8 @@ shutil.copyfile(src / 'supabase.js', dist / 'supabase.js')
 for f in ('gestao.webmanifest', 'gestao-192.png', 'gestao-512.png'):
     shutil.copyfile(src / f, dist / f)
 shutil.copytree(src / 'biblia', dist / 'biblia', dirs_exist_ok=True)
+# motor 3D da prévia (three.js, licença MIT): só é baixado quando o jogador abre o mundo 3D
+shutil.copytree(src / 'vendor', dist / 'vendor', dirs_exist_ok=True)
 cfg = dist / 'config.js'
 if not cfg.exists():  # nunca sobrescreve as chaves já preenchidas
     cfg.write_text((src / 'config.example.js').read_text(encoding='utf-8'), encoding='utf-8')

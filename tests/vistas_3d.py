@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     # tocar no chão em 3D leva o personagem até lá (o toque vira ponto no mundo 3D)
     w = pg.evaluate("V3.pick(195,560)"); print('toque ->', w)
     # volta ao 2D
-    pg.click('#v3Off'); pg.wait_for_timeout(500); assert not pg.evaluate('V3.on')
+    pg.evaluate("document.getElementById('v3Btn').click()"); pg.wait_for_timeout(500); assert not pg.evaluate('V3.on')
     fps = None
     print('erros', erros); assert not erros
     b.close()

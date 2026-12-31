@@ -9,6 +9,10 @@ html = (src / 'app.html').read_text(encoding='utf-8')
 html = html.replace('__BAIRROS__', (src / 'bairros.json').read_text(encoding='utf-8').strip())
 html = html.replace('__LOCATIONS__', (src / 'locations.json').read_text(encoding='utf-8').strip())
 html = html.replace('__PILAR__', (src / 'pilar.json').read_text(encoding='utf-8').strip())
+# avatar humano 2.0 (mesmo gerador do Estúdio de avatar), embutido num escopo próprio
+_av = (src / 'avatar2.js').read_text(encoding='utf-8')
+html = html.replace('/*__AVATAR2__*/', 'const AV2=(()=>{' + _av + '\nreturn{catalogo,inicial,construir,pesos,esqueleto,braco}})();', 1)
+assert '/*__AVATAR2__*/' not in html
 html = html.replace('__BUILD__', hashlib.sha256(html.encode()).hexdigest()[:12])
 assert '__BAIRROS__' not in html and '__LOCATIONS__' not in html and '__PILAR__' not in html
 dist.mkdir(exist_ok=True)
@@ -40,6 +44,8 @@ for f in ('gestao.webmanifest', 'gestao-192.png', 'gestao-512.png'):
 shutil.copytree(src / 'biblia', dist / 'biblia', dirs_exist_ok=True)
 # motor 3D da prévia (three.js, licença MIT): só é baixado quando o jogador abre o mundo 3D
 shutil.copytree(src / 'vendor', dist / 'vendor', dirs_exist_ok=True)
+# arte da camisa oficial da Equipe Evolução para o 3D
+shutil.copytree(src / 'assets', dist / 'assets', dirs_exist_ok=True)
 cfg = dist / 'config.js'
 if not cfg.exists():  # nunca sobrescreve as chaves já preenchidas
     cfg.write_text((src / 'config.example.js').read_text(encoding='utf-8'), encoding='utf-8')

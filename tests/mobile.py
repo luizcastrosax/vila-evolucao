@@ -969,7 +969,7 @@ with sync_playwright() as pw:
     # Cidadãos com perfil: ateu (2–3 objeções), grupo da balada, casca de banana nas opções e festa de prêmio
     page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());npcs=[]")
     info = page.evaluate("vilaDebug.persona('ateu')"); assert info and info['n'] == 1
-    page.evaluate("openTalk(npcs.find(n=>n.persona))"); wait(200); assert page.locator('#quiz[open]').count() and 'Ateu' in page.evaluate("$('quizKind').textContent") and '“' in text('#question'), page.evaluate("[$('quiz').open,$('quizKind').textContent,npcs.length,[...document.querySelectorAll('dialog[open]')].map(d=>d.id),wide,!!ride]")
+    page.evaluate("openTalk(npcs.find(n=>n.persona==='ateu')||npcs.find(n=>n.persona))"); wait(200); assert page.locator('#quiz[open]').count() and 'Ateu' in page.evaluate("$('quizKind').textContent") and '“' in text('#question'), page.evaluate("[$('quiz').open,$('quizKind').textContent,npcs.length,[...document.querySelectorAll('dialog[open]')].map(d=>d.id),wide,!!ride]")
     steps = page.evaluate("personaSteps('ateu',tierOf(active()))"); nopt = page.locator('#options button').count(); assert nopt in (3, 4), nopt
     for s_ in range(steps):
         page.evaluate("(()=>{const a=vilaDebug.answer();[...document.querySelectorAll('#options button')].find(b=>b.textContent===a).click()})()"); wait(150)

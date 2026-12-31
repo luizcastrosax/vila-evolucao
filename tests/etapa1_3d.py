@@ -62,14 +62,14 @@ with sync_playwright() as pw:
       keys.clear();return{esquinas,rotaInicial:fmtDist(L0),rotaFinal:fmtDist(NAV.left),distInicial:Math.round(L0),distFinal:Math.round(NAV.left),setaParaFrente:Math.round(100*concordam/Math.max(1,amostras))+'%'}})()""")
     res['percurso'] = perc; print('percurso guiado:', perc)
     # 4) carro: freia diante do pedestre; impacto dá um único desconto; contato contínuo não repete
-    car = pg.evaluate("""(async()=>{const p=active();p.hp=100;const c=cars.filter(c=>!c.taken).sort((a,b)=>{const qa=carPose(a),qb=carPose(b);return Math.hypot(qa.x-pl.x,qa.y-pl.y)-Math.hypot(qb.x-pl.x,qb.y-pl.y)})[0];
-      const place=(f,lat)=>{const q=carPose(c);teleport(q.x+q.hx*f-q.hy*lat,q.y+q.hy*f+q.hx*lat);CARHIT.prev={x:pl.x,y:pl.y}};
+    car = pg.evaluate("""(async()=>{const p=active();p.hp=100;const livre=c=>!c.taken&&(c.fw>0?ROADS[c.r].L-c.d:c.d)>m(30),c=(cars.some(livre)?cars.filter(livre):cars.filter(c=>!c.taken)).sort((a,b)=>{const qa=carPose(a),qb=carPose(b);return Math.hypot(qa.x-pl.x,qa.y-pl.y)-Math.hypot(qb.x-pl.x,qb.y-pl.y)})[0];
+      const away=(dx,dy)=>{/* longe do trânsito para medir a recuperação */for(let r=0;r<400;r+=6)for(let k=0;k<12;k++){const x=pl.x+dx+Math.cos(k/12*6.283)*r,y=pl.y+dy+Math.sin(k/12*6.283)*r;if(!walkable(x,y))continue;const b=typeof roadNear==='function'?roadNear(x,y,40):null;if(!b||b.d>24){teleport(x,y);return}}teleport(pl.x+dx,pl.y+dy)};/* só o carro do teste circula: os outros ficam parados fora da cena durante a medição */const outros=cars.filter(o=>o!==c&&!o.taken);outros.forEach(o=>o.taken=true);const place=(f,lat)=>{const q=carPose(c);teleport(q.x+q.hx*f-q.hy*lat,q.y+q.hy*f+q.hx*lat);CARHIT.prev={x:pl.x,y:pl.y}};
       c.v=c.spd;place(m(16),0);const nA=CARHIT.n;let vmin=c.spd;for(let k=0;k<15;k++){await new Promise(r=>setTimeout(r,100));vmin=Math.min(vmin,c.v)}const freou={velInicial:+c.spd.toFixed(1),velDiantePedestre:+vmin.toFixed(1),atropelou:CARHIT.n-nA};await new Promise(r=>setTimeout(r,2300));
       /* impacto: pedestre bem na frente e carro em velocidade */const n0=CARHIT.n,hp0=hpOf(p);c.v=c.spd;place(m(2.4),0);await new Promise(r=>setTimeout(r,500));const hp1=hpOf(p),n1=CARHIT.n;
       /* segue encostado por 1,5 s: nenhum dano novo */for(let k=0;k<10;k++){place(0,m(.3));await new Promise(r=>setTimeout(r,150))}const n2=CARHIT.n,hp2=hpOf(p);
-      /* vida baixa e outro impacto depois de separar */teleport(pl.x+40,pl.y);await new Promise(r=>setTimeout(r,2300));p.hp=22;c.v=c.spd;place(m(2.4),0);await new Promise(r=>setTimeout(r,500));const n3=CARHIT.n,hp3=hpOf(p),low=document.getElementById('hpHud').className;
-      teleport(pl.x+50,pl.y+10);const hpA=hpOf(p);await new Promise(r=>setTimeout(r,3500));const hpB=hpOf(p);
-      return{freou,impacto:{eventos:n1-n0,vidaAntes:hp0,vidaDepois:hp1,dano:hp0-hp1},contatoContinuo:{eventosExtras:n2-n1,vida:hp2},vidaBaixa:{eventos:n3-n2,vida:hp3,barra:low,texto:document.getElementById('hpHud').textContent},recuperacao:{de:hpA,para:hpB},log:CARHIT.log.slice(-3)}})()""")
+      /* vida baixa e outro impacto depois de separar */away(40,0);await new Promise(r=>setTimeout(r,2300));p.hp=22;c.v=c.spd;place(m(2.4),0);await new Promise(r=>setTimeout(r,500));const n3=CARHIT.n,hp3=hpOf(p),low=document.getElementById('hpHud').className;
+      away(50,10);const hpA=hpOf(p);await new Promise(r=>setTimeout(r,3500));const hpB=hpOf(p);
+      outros.forEach(o=>o.taken=false);return{freou,impacto:{eventos:n1-n0,vidaAntes:hp0,vidaDepois:hp1,dano:hp0-hp1},contatoContinuo:{eventosExtras:n2-n1,vida:hp2},vidaBaixa:{eventos:n3-n2,vida:hp3,barra:low,texto:document.getElementById('hpHud').textContent},recuperacao:{de:hpA,para:hpB},log:CARHIT.log.slice(-3)}})()""")
     res['transito'] = car; print('trânsito:', json.dumps(car, ensure_ascii=False)); pg.screenshot(path=OUT + '/4-vida-baixa.png')
     res['escala'] = pg.evaluate("({mPorUnidadeCorpo:+ESCALA.mPorUnidadeCorpo.toFixed(3),mPorUnidadeGeo:+ESCALA.mPorUnidadeGeo.toFixed(3),fator:+ESCALA.fator.toFixed(2),cem_metros_de_calcada:fmtDist(100*V3U)})"); print('escala:', res['escala'])
     ctx.close()
@@ -91,7 +91,7 @@ assert res['percurso']['esquinas'] >= 1 and res['percurso']['distFinal'] < res['
 t = res['transito']; assert t['freou']['velDiantePedestre'] < t['freou']['velInicial'] * .5, t['freou']
 assert t['impacto']['eventos'] == 1 and 3 <= t['impacto']['dano'] <= 10 and t['contatoContinuo']['eventosExtras'] == 0, t
 assert t['vidaBaixa']['eventos'] == 1 and 'low' in t['vidaBaixa']['barra'] and t['recuperacao']['para'] > t['recuperacao']['de'], t
-assert abs(res['escala']['fator'] - 4.41) < .05
+assert abs(res['escala']['fator'] - 5.03) < .05 and abs(res['escala']['mPorUnidadeGeo'] - 3.262) < .01, res['escala']
 pc = res['computador']; assert pc['mAbre']['wide'] and pc['mAbre']['cursorSolto'] and not pc['mAbre']['pausa'] and not pc['escFechaMapa']['wide'] and not pc['escFechaMapa']['pausa'] and pc['mFecha'], pc
 print('erros', erros); assert not erros
 json.dump(res, open(OUT + '/etapa1.json', 'w'), ensure_ascii=False, indent=1)

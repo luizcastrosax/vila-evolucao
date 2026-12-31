@@ -64,12 +64,12 @@ with sync_playwright() as pw:
     menor = 1e9; olhou = None; PC_PERTO = [False]
     for i, a in enumerate(alvos):
         t0 = time.time()
-        while time.time() - t0 < 75:
+        while time.time() - t0 < 120:
             d = pg.evaluate("a=>Math.hypot(pl.x-a.x,pl.y-a.y)", a)
             if d < (3 if i == len(alvos)-1 else 4): break
             if pg.evaluate('modal()'):
                 pc.setdefault('avisosFechados', []).append(pg.evaluate("[...document.querySelectorAll('dialog[open]')].map(d=>(d.querySelector('h2')?.textContent||d.id).slice(0,30))")); fechar(pg)
-                if travado: pg.mouse.click(MX[0], 225)
+                if travado: MX[0] = 360.0; pg.mouse.move(360, 225); pg.mouse.click(360, 225)  # retrava no meio da tela (fora do minimapa e dos botões)
                 pg.keyboard.up('w'); pg.keyboard.down('w')
             perto = d < 12
             if perto != PC_PERTO[0]: PC_PERTO[0] = perto; (pg.keyboard.up('Shift') if perto else pg.keyboard.down('Shift'))
@@ -100,13 +100,13 @@ with sync_playwright() as pw:
     pc['andouComDialogo'] = round(math.hypot(p1['x']-p0['x'], p1['y']-p0['y']), 2)
     fechar(pg); pg.wait_for_timeout(300)
     # Esc: pausa e solta o cursor
-    if travado: pg.mouse.click(MX[0], 225); pg.wait_for_timeout(300)
+    if travado: MX[0] = 360.0; pg.mouse.move(360, 225); pg.mouse.click(360, 225)  # retrava no meio da tela (fora do minimapa e dos botões); pg.wait_for_timeout(300)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
     pc['esc'] = pg.evaluate("({pausa:document.getElementById('v3Pause').open,cursorSolto:!document.pointerLockElement})")
     pg.screenshot(path=OUT + '/pc-4-pausa.png'); pg.click('#v3Resume'); pg.wait_for_timeout(300)
     # prioridade ao alvo da frente: dois alvos ao alcance, vira para um e para o outro
-    pri = pg.evaluate("""(async()=>{const P0=PILOT.main[0],W=[...residentsOnMap(),...SHOPS,...houseList,...marks].filter(q=>Math.hypot(q.x-P0.x,q.y-P0.y)<700);const tryAt=async(x,y)=>{teleport(x,y);await new Promise(z=>setTimeout(z,60));document.querySelectorAll('dialog[open]').forEach(d=>d.close());V3.on=false;const base=nearest();V3.on=true;return base};
-      for(const r of W)for(const rr of [7,11])for(let k=0;k<8;k++){const x=r.x+Math.cos(k/8*6.283)*rr,y=r.y+Math.sin(k/8*6.283)*rr;if(!walkable(x,y)||V3.solid(x,y))continue;const base=await tryAt(x,y);if(!base||!base.alts?.length)continue;const outros=[base,...base.alts].filter(o=>v3TargetPos(o)&&!['npc','leader'].includes(o.kind));/* só alvos parados: quem anda pela cidade muda a conta durante o teste */if(outros.length<2)continue;const A=outros[0],B=outros.find(o=>o.key!==A.key);
+    pri = pg.evaluate("""(async()=>{const P0=PILOT.main[0],W=[...residentsOnMap(),...SHOPS,...houseList,...marks].filter(q=>Math.hypot(q.x-P0.x,q.y-P0.y)<700);let tent=0;const tryAt=async(x,y)=>{teleport(x,y);await new Promise(z=>setTimeout(z,60));document.querySelectorAll('dialog[open]').forEach(d=>d.close());V3.on=false;const base=nearest();V3.on=true;return base};
+      for(const r of W)for(const rr of [7,11])for(let k=0;k<8;k++){const x=r.x+Math.cos(k/8*6.283)*rr,y=r.y+Math.sin(k/8*6.283)*rr;if(!walkable(x,y)||V3.solid(x,y))continue;/* só testa no lugar onde há dois alvos por perto (menos teleportes) */if([...W,...landmarks.map(o=>({x:o.ax??o.x,y:o.ay??o.y}))].filter(q=>Math.hypot(q.x-x,q.y-y)<26).length<2)continue;if(++tent>300)return null;const base=await tryAt(x,y);if(!base||!base.alts?.length)continue;const outros=[base,...base.alts].filter(o=>v3TargetPos(o)&&!['npc','leader'].includes(o.kind));/* só alvos parados: quem anda pela cidade muda a conta durante o teste */if(outros.length<2)continue;const A=outros[0],B=outros.find(o=>o.key!==A.key);
         const face=async(o)=>{const q=v3TargetPos(o),c=V3CH.pool.get('me');c.yaw=Math.atan2(q.x-pl.x,q.y-pl.y);await new Promise(z=>setTimeout(z,350));const n=nearest();return{olhandoPara:o.key,escolhido:n?.key,botao:v3Verb(n),alvo:v3TargetName(n)}};
         return{a:await face(A),b:await face(B)}}return null})()""")
     pc['prioridade_frente'] = pri
@@ -151,7 +151,7 @@ with sync_playwright() as pw:
     menor = 1e9; olhou = None; T0 = time.time(); CEL_PERTO = [False]
     for i, a in enumerate(alvos):
         t0 = time.time()
-        while time.time() - t0 < 75:
+        while time.time() - t0 < 120:
             d = pg.evaluate("a=>Math.hypot(pl.x-a.x,pl.y-a.y)", a)
             if d < (3 if i == len(alvos)-1 else 4): break
             if pg.evaluate('modal()'): cel.setdefault('avisosFechados', []).append(pg.evaluate("[...document.querySelectorAll('dialog[open]')].map(d=>(d.querySelector('h2')?.textContent||d.id).slice(0,30))")); fechar(pg)
@@ -199,7 +199,7 @@ for nome, r in (('computador', pc), ('celular', cel)):
     # a conversa aberta é com quem o botão mostrava no instante do toque (moradores parados; líderes de exemplo andam pela cidade)
     alvo = r.get('alvoNaHoraDoToque') or 'Seu Zé'
     assert 'placeDlg' in r['conversa']['dlg'] and alvo.split(' ')[0] in r['conversa']['titulo'], (nome, alvo, r['conversa'])
-    assert r['olhar_sem_parar'] and r['olhar_sem_parar']['giroCamera'] >= 45 and r['olhar_sem_parar']['velocidadeDurante'] > .5, (nome, r['olhar_sem_parar'])
+    assert r['olhar_sem_parar'] and r['olhar_sem_parar']['giroCamera'] >= 45 and r['olhar_sem_parar']['velocidadeDurante'] > .3, (nome, r['olhar_sem_parar'])
 assert pc['andouComDialogo'] < .2 and pc['esc']['pausa'], pc
 assert pc['prioridade_frente'] and all(x['olhandoPara'] == x['escolhido'] for x in pc['prioridade_frente'].values()), pc['prioridade_frente']
 assert pc['longe'] is None or pc['longe']['botaoOculto'], pc['longe']

@@ -46,6 +46,8 @@ shutil.copytree(src / 'biblia', dist / 'biblia', dirs_exist_ok=True)
 shutil.copytree(src / 'vendor', dist / 'vendor', dirs_exist_ok=True)
 # arte da camisa oficial da Equipe Evolução para o 3D
 shutil.copytree(src / 'assets', dist / 'assets', dirs_exist_ok=True)
+# base geográfica real (OpenStreetMap, ODbL): gerada por tools/osm_build.py
+shutil.copytree(src / 'osm', dist / 'osm', dirs_exist_ok=True)
 cfg = dist / 'config.js'
 if not cfg.exists():  # nunca sobrescreve as chaves já preenchidas
     cfg.write_text((src / 'config.example.js').read_text(encoding='utf-8'), encoding='utf-8')

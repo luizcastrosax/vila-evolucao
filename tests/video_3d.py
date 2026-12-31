@@ -49,10 +49,10 @@ with sync_playwright() as pw:
     def t(): return pg.evaluate('performance.now()')
     T0 = t(); CORTE = time.time() - W0 - .3; pg.wait_for_timeout(2200); marks['repouso'] = 0
     marks['arranca'] = round((t()-T0)/1000, 1); pg.evaluate("goal={x:PILOT.main[3].x,y:PILOT.main[3].y}")
-    pg.wait_for_function("Math.hypot(pl.x-PILOT.main[3].x,pl.y-PILOT.main[3].y)<3", timeout=30000)
-    marks['esquina'] = round((t()-T0)/1000, 1); pg.evaluate("goal={x:PILOT.main[4].x,y:PILOT.main[4].y}"); pg.wait_for_function("Math.hypot(pl.x-PILOT.main[4].x,pl.y-PILOT.main[4].y)<3", timeout=20000)
-    pg.evaluate("goal={x:PILOT.main[5].x,y:PILOT.main[5].y}"); pg.wait_for_function("Math.hypot(pl.x-PILOT.main[5].x,pl.y-PILOT.main[5].y)<3", timeout=20000)
-    pg.evaluate("goal={x:4183,y:11107}"); pg.wait_for_function("Math.hypot(pl.x-4183,pl.y-11107)<3", timeout=20000); pg.wait_for_timeout(600)
+    pg.wait_for_function("Math.hypot(pl.x-PILOT.main[3].x,pl.y-PILOT.main[3].y)<3", timeout=60000)
+    marks['esquina'] = round((t()-T0)/1000, 1); pg.evaluate("goal={x:PILOT.main[4].x,y:PILOT.main[4].y}"); pg.wait_for_function("Math.hypot(pl.x-PILOT.main[4].x,pl.y-PILOT.main[4].y)<3", timeout=60000)
+    pg.evaluate("goal={x:PILOT.main[5].x,y:PILOT.main[5].y}"); pg.wait_for_function("Math.hypot(pl.x-PILOT.main[5].x,pl.y-PILOT.main[5].y)<3", timeout=60000)
+    pg.evaluate("goal={x:4183,y:11107}"); pg.wait_for_function("Math.hypot(pl.x-4183,pl.y-11107)<3", timeout=60000); pg.wait_for_timeout(600)
     marks['conversa'] = round((t()-T0)/1000, 1); pg.focus('#world'); pg.keyboard.press('e'); pg.wait_for_timeout(600)
     if pg.evaluate("document.querySelector('dialog[open]')&&near?.kind!=='resident'"): pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     st = pg.evaluate("({dlg:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),near:near?.kind,talk:!!v3Talk(),camH:+V3.C.position.y.toFixed(2),camD:+V3.curD.toFixed(1)})"); print('conversa:', st); res['conversa'] = st

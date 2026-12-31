@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         pg.screenshot(path=f'{OUT}/{k}-3d.png')
     # entrada normal: teclado (seta para cima = para a frente da câmera) move o protagonista
     q = pts['centro']; pg.evaluate(f"teleport({q['x']},{q['y']});V3.F={{x:0,y:-1}}"); pg.wait_for_timeout(1500)
-    a = pg.evaluate('[pl.x,pl.y]'); pg.focus('#world'); pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(900); pg.keyboard.up('ArrowUp'); bb = pg.evaluate('[pl.x,pl.y]')
+    pg.evaluate('v3Quality(3)'); pg.wait_for_timeout(600); a = pg.evaluate('[pl.x,pl.y]'); pg.focus('#world'); pg.keyboard.down('ArrowUp'); pg.wait_for_timeout(1500); pg.keyboard.up('ArrowUp'); bb = pg.evaluate('[pl.x,pl.y]')    # daqui em diante qualidade leve: o navegador de teste não tem placa de vídeo (as capturas acima já foram na alta)
     print('andou', round(bb[0]-a[0], 1), round(bb[1]-a[1], 1)); assert bb[1] < a[1] - 2, (a, bb)
     pg.screenshot(path=f'{OUT}/centro-3d-andando.png')
     # colisão: a fachada da Catedral é sólida no 3D; a água continua bloqueando

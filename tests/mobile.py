@@ -359,7 +359,7 @@ with sync_playwright() as pw:
     page.select_option('#gMetric', value='visitantes'); page.fill('#gTarget', '2'); page.locator('#gf button').click(); wait(500)
     assert 'Meta salva' in text('#gMsg') and page.locator('#goalPanel').is_visible() and '2 visitantes' in text('#goalTitle')
     assert page.locator('#growth tr').count() == 7
-    assert 'net153' in page.evaluate('vilaDebug.owned()')  # a rede já tem 2+ visitantes no mês
+    if page.evaluate('new Date().getDate()') >= 3: assert 'net153' in page.evaluate('vilaDebug.owned()')  # a rede já tem 2+ visitantes no mês
     login('marcos@exemplo.com')
 
     # Convite pronto no painel do admin

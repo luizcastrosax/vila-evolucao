@@ -21,7 +21,7 @@ for name in ('index.html', 'vila-offline.html'):
 # segundo app: Equipe Evolução Gestão (mesmo código e mesmo banco, só o administrativo)
 gest = html.replace('<link rel="manifest" href="./app.webmanifest">', '<link rel="manifest" href="./gestao.webmanifest"><script>window.GESTAO=1</script>')
 gest = gest.replace('<link rel="apple-touch-icon" href="./vila-192.png">', '<link rel="apple-touch-icon" href="./gestao-192.png">')
-gest = gest.replace('<title>Vila Evolução · Rede de células</title>', '<title>Equipe Evolução Gestão</title>').replace('<meta name="theme-color" content="#113e37">', '<meta name="theme-color" content="#111111">')
+gest = gest.replace('<title>Vila Evolução · Equipe de células</title>', '<title>Equipe Evolução Gestão</title>').replace('<meta name="theme-color" content="#113e37">', '<meta name="theme-color" content="#111111">')
 assert 'window.GESTAO=1' in gest
 # cursos da aba Ensino: só a Gestão carrega (o jogo fica leve)
 import sys

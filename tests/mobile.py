@@ -25,6 +25,7 @@ exe = os.environ.get('CHROMIUM_BIN') or next((p for p in ['/tmp/browser', '/usr/
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=exe, args=['--no-sandbox', '--disable-gpu'])
     page = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, timezone_id='America/Maceio', locale='pt-BR')
+    page.add_init_script('window.VILA_LIBERTACAO_TESTE=1')  # a missão de libertação está desligada no jogo; o teste liga para continuar verificando o código
     page.set_default_timeout(6000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

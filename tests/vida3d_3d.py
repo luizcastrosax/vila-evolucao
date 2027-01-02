@@ -13,7 +13,7 @@ url = 'http://127.0.0.1:%d' % srv.server_port
 erros = []
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--no-sandbox'])
-    pg = b.new_page(viewport={'width': 390, 'height': 844}); pg.add_init_script("window.__now='2026-12-09T10:30:00-03:00';window.WELCOME_TEST=0;"); pg.on('pageerror', lambda e: erros.append(str(e)[:300]))
+    pg = b.new_page(viewport={'width': 390, 'height': 844}); pg.add_init_script("window.__now='2026-12-09T10:30:00-03:00';window.WELCOME_TEST=0;window.VILA_LIBERTACAO_TESTE=1;"); pg.on('pageerror', lambda e: erros.append(str(e)[:300]))
     pg.goto(url + '/'); pg.wait_for_timeout(1200); pg.click('#startBtn'); pg.fill('#aemail', 'ana@exemplo.com'); pg.fill('#apass', 'demo123'); pg.click('#authGo'); pg.wait_for_timeout(2500)
     fechar = lambda: pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     fechar(); pg.click('#menuBtn'); pg.wait_for_timeout(300); fechar(); pg.click('#menu3D'); pg.wait_for_function('V3.on&&V3.ready', timeout=90000)

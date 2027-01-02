@@ -49,7 +49,7 @@ with sync_playwright() as pw:
     print('andou', round(bb[0]-a[0], 1), round(bb[1]-a[1], 1)); assert bb[1] < a[1] - 2, (a, bb)
     pg.screenshot(path=f'{OUT}/centro-3d-andando.png')
     # colisão: a fachada da Catedral é sólida no 3D; a água continua bloqueando
-    assert pg.evaluate("V3.solid(PILOT.cat.x,PILOT.cat.y-10)&&!walkable(PILOT.cat.x,PILOT.cat.y-10)&&walkable(PILOT.cat.x,PILOT.cat.y+8)")
+    assert pg.evaluate("(()=>{const c=lmPlace(PILOT.cat);return V3.solid(c.x,c.y-10)&&!walkable(c.x,c.y-10)&&walkable(c.x,c.y+8)})()")  # o prédio da Catedral pode sair de cima da rua (lmPlace)
     assert pg.evaluate("(()=>{const g=pierGeo(piers[0]);return !walkable(g.boat.x,g.boat.y)})()")
     # interação que já existe: ir até a porta da Catedral e entrar
     pg.evaluate("teleport(PILOT.main[3].x,PILOT.main[3].y)"); pg.wait_for_timeout(1500)

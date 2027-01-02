@@ -25,7 +25,7 @@ with sync_playwright() as pw:
       out.moto=V3GLB.cars.moto.map(p=>p.mn);
       semBuild();out.semaforos=SEM.list.length;const s=SEM.list[0],ri=[...s.grp.keys()][0];const cores=new Set();for(let t=0;t<SEM.P;t+=.5)cores.add(semCor(s,ri,t));out.ciclo=[...cores].sort();
       /* carro diante do vermelho freia */const c=cars.find(x=>!x.taken);const a=s.ap[0],rr=ROADS[a.ri];c.r=a.ri;c.fw=a.ini?-1:1;c.v=c.spd;const ate=s.stop+m(6);c.d=a.ini?ate:rr.L-ate;let tv=0;while(semCor(s,a.ri,performance.now()/1000+tv)!=='vermelho')tv+=.5;out.freiaNoVermelho=null;
-      const w0=(t0=>{const o=s.off;s.off=o-tv;const v=semWant(c);s.off=o;return v})();out.freiaNoVermelho=w0<c.spd;
+      const w0=(t0=>{const o=s.off;s.off=o+tv;const v=semWant(c);s.off=o;return v})();out.freiaNoVermelho=w0<c.spd;
       const p=active();for(const ar of areas)if(!p.found.includes(ar.name))p.found.push(ar.name);teleport(PILOT.main[0].x,PILOT.main[0].y);await new Promise(z=>setTimeout(z,600));p.opp=[5,9,14].map(i=>({area:areas[i].name,day:today()}));DEM_CACHE.k='';V3.F={x:0,y:-1};SH_NEXT=0;SHADOWS=[];
       for(let k=0;k<60&&!SHADOWS.length;k++){document.querySelectorAll('dialog[open]').forEach(d=>d.close());await new Promise(z=>setTimeout(z,250))}const sh=SHADOWS[0];if(sh){const dx=sh.x-pl.x,dy=sh.y-pl.y,L=Math.hypot(dx,dy);out.sombra={dist:Math.round(L),cos:+((dx*V3.F.x+dy*V3.F.y)/L).toFixed(2)}}
       await new Promise(z=>setTimeout(z,800));document.querySelectorAll('dialog[open]').forEach(d=>d.close());await new Promise(z=>setTimeout(z,400));out.sombra3d=V3.somb?.pool.size||0;const el=$('libHud');out.selo={vis:!el.hidden,txt:el.textContent};el.click();out.seta=active().guidePt?.name||'';SHADOWS=[];return out})()""")
